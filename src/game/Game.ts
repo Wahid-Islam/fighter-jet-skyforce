@@ -47,7 +47,7 @@ export class Game {
   private exhaustBuf: THREE.Vector3[] = []
   private mobile = false
   private camOffset = new THREE.Vector3(-8, 3.2, 0)
-  private flightControls = new THREE.Vector3()
+  private lateralVelocity = new THREE.Vector2()
 
   private el = {
     speed: document.getElementById('speed-val')!,
@@ -236,10 +236,10 @@ export class Game {
 
   private update(dt: number, t: number) {
     const inp = this.input.sample()
-    const controlResponse = 1 - Math.exp(-dt * 5)
-    this.flightControls.x = THREE.MathUtils.lerp(this.flightControls.x, inp.pitch, controlResponse)
-    this.flightControls.y = THREE.MathUtils.lerp(this.flightControls.y, inp.roll, controlResponse)
-    this.flightControls.z = THREE.MathUtils.lerp(this.flightControls.z, inp.yaw, controlResponse)
+    const damp = (current: number, target: number, rate: number) =>
+      current + (target - current) * (1 - Math.exp(-rate * dt))
+    this.lateralVelocity.x = damp(this.lateralVelocity.x, inp.roll * 16, 6)
+    this.lateralVelocity.y = damp(this.lateralVelocity.y, -inp.pitch * 12, 6)
 
     // Throttle
     if (inp.throttleDelta) this.throttle = clamp(this.throttle + inp.throttleDelta * dt, 0.15, 1)
@@ -251,21 +251,28 @@ export class Game {
 
     // Flight dynamics (arcade)
     const jet = this.jet.group
-    // The jet faces +X: pitch is around local Z, roll around local X.
-    jet.rotateX(-this.flightControls.y * 1.15 * dt)
-    jet.rotateZ(-this.flightControls.x * 1.2 * dt)
-    jet.rotateY(-this.flightControls.z * 0.65 * dt)
+    // This model faces +X; steering velocity maps to bank, heading, and pitch.
+    jet.rotation.set(
+      -this.lateralVelocity.x * 0.022,
+      -this.lateralVelocity.x * 0.05,
+      this.lateralVelocity.y * 0.035,
+      'YXZ',
+    )
+    jet.rotateY(-inp.yaw * 0.65 * dt)
 
     const forward = new THREE.Vector3(1, 0, 0).applyQuaternion(jet.quaternion)
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(jet.quaternion)
     const speed = this.velocity.length()
     const newSpeed = THREE.MathUtils.lerp(speed, targetSpeed, 1 - Math.exp(-dt * 1.5))
     this.velocity.copy(forward).multiplyScalar(newSpeed)
+    this.velocity.z += this.lateralVelocity.x
+    this.velocity.y += this.lateralVelocity.y
 
     // Mild gravity when slow
     if (newSpeed < 50) this.velocity.y -= (50 - newSpeed) * 0.15 * dt
 
     jet.position.addScaledVector(this.velocity, dt)
+    jet.position.z = clamp(jet.position.z, -this.terrain.size * 0.46, this.terrain.size * 0.46)
 
     // Terrain collision
     const ground = this.terrain.getHeight(jet.position.x, jet.position.z) + 2.5
@@ -273,8 +280,12 @@ export class Game {
       jet.position.y = ground
       this.hp -= 25 * dt
       this.velocity.y = Math.abs(this.velocity.y) * 0.3
+      this.lateralVelocity.y = Math.max(0, this.lateralVelocity.y)
     }
-    if (jet.position.y > 420) jet.position.y = 420
+    if (jet.position.y > 420) {
+      jet.position.y = 420
+      this.lateralVelocity.y = Math.min(0, this.lateralVelocity.y)
+    }
 
     this.jet.setAfterburner(inp.boost ? 1 : this.throttle * 0.55)
 
@@ -442,7 +453,7 @@ export class Game {
     this.jet.group.position.set(-40, 100, 0)
     this.jet.group.rotation.set(0, 0, 0)
     this.velocity.set(40, 0, 0)
-    this.flightControls.set(0, 0, 0)
+    this.lateralVelocity.set(0, 0)
     this.throttle = 0.65
     this.score = Math.max(0, this.score - 200)
     for (const enemyBullet of this.enemyBullets) {

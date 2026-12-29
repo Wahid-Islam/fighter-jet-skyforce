@@ -199,43 +199,49 @@ body.touch #touch-controls {
 
 .touch-zone {
   position: absolute;
-  bottom: max(24px, env(safe-area-inset-bottom));
   pointer-events: auto;
 }
 
 #stick-zone {
-  left: 20px;
-  width: 140px;
-  height: 140px;
+  left: 0;
+  bottom: 0;
+  width: 65%;
+  height: 100%;
+  touch-action: none;
 }
 
 #stick-base {
+  position: fixed;
+  left: 90px;
+  top: calc(100% - 100px);
   width: 120px;
   height: 120px;
-  margin: 10px;
   border-radius: 50%;
   border: 2px solid rgba(126, 240, 255, 0.35);
   background: rgba(8, 18, 36, 0.35);
-  position: relative;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
 #stick-knob {
-  position: absolute;
-  left: 50%;
-  top: 50%;
+  position: fixed;
+  left: 90px;
+  top: calc(100% - 100px);
   width: 48px;
   height: 48px;
-  margin: -24px 0 0 -24px;
   border-radius: 50%;
   background: rgba(126, 240, 255, 0.45);
   border: 1px solid rgba(255, 255, 255, 0.5);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
   touch-action: none;
 }
 
 #right-zone {
+  bottom: max(24px, env(safe-area-inset-bottom));
   right: 16px;
   display: flex;
-  flex-direction: column;
+  flex-direction: column-reverse;
   gap: 10px;
   align-items: flex-end;
 }
