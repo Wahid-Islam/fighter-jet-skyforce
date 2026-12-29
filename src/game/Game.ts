@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { Jet } from '../aircraft/Jet'
+import { Jet, type JetDesign } from '../aircraft/Jet'
 import { Input } from '../controls/Input'
 import { Terrain } from '../world/Terrain'
 import { Ocean } from '../world/Ocean'
@@ -116,6 +116,26 @@ export class Game {
   }
 
   private bindUi() {
+    const designs: { id: JetDesign; name: string }[] = [
+      { id: 'kestrel', name: 'Kestrel' },
+      { id: 'wraith', name: 'Wraith' },
+      { id: 'halberd', name: 'Halberd' },
+    ]
+    for (const design of designs) {
+      document.getElementById(`jet-${design.id}`)?.addEventListener('click', () => {
+        const position = this.jet.group.position.clone()
+        const rotation = this.jet.group.rotation.clone()
+        this.scene.remove(this.jet.group)
+        this.jet = new Jet(design.id)
+        this.jet.group.position.copy(position)
+        this.jet.group.rotation.copy(rotation)
+        this.scene.add(this.jet.group)
+        for (const button of document.querySelectorAll<HTMLButtonElement>('.jet-choice')) {
+          button.setAttribute('aria-pressed', String(button.id === `jet-${design.id}`))
+        }
+      })
+    }
+
     document.getElementById('btn-start')?.addEventListener('click', () => {
       this.el.overlay.classList.add('hidden')
       this.running = true
@@ -191,16 +211,20 @@ export class Game {
   }
 
   private spawnEnemies() {
+    const forward = new THREE.Vector3(1, 0, 0).applyQuaternion(this.jet.group.quaternion)
+    const side = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize()
     const spots = [
-      new THREE.Vector3(42, 10, 22),
-      new THREE.Vector3(55, -8, -28),
-      new THREE.Vector3(78, 16, -4),
-      new THREE.Vector3(96, -14, 34),
-      new THREE.Vector3(120, 24, -40),
-      new THREE.Vector3(142, -18, 2),
+      { ahead: 155, side: -52, height: 18 },
+      { ahead: 185, side: 46, height: -14 },
+      { ahead: 215, side: -28, height: 30 },
+      { ahead: 245, side: 64, height: -26 },
     ]
-    for (const p of spots) {
-      const e = new Enemy(this.jet.group.position.clone().add(p))
+    for (const spot of spots) {
+      const position = this.jet.group.position.clone()
+        .addScaledVector(forward, spot.ahead)
+        .addScaledVector(side, spot.side)
+      position.y += spot.height
+      const e = new Enemy(position)
       this.enemies.push(e)
       this.scene.add(e.mesh)
     }
@@ -362,7 +386,7 @@ export class Game {
       for (const e of this.enemies) {
         if (!e.alive) continue
         if (b.mesh.position.distanceTo(e.mesh.position) < 3.5) {
-          if (e.hit(18)) {
+          if (e.hit(24)) {
             this.score += 100
             this.particles.explode(e.mesh.position, 1.2)
           } else {
@@ -386,7 +410,7 @@ export class Game {
       e.update(dt, this.jet.group.position, playerForward)
       if (!e.alive) continue
       if (e.mesh.position.distanceTo(this.jet.group.position) < 4) {
-        this.hp -= 30 * dt
+        this.hp -= 8 * dt
       }
       const shot = e.fireAt(this.jet.group.position, this.velocity)
       if (shot) this.spawnEnemyBullet(shot.origin, shot.direction)
@@ -412,15 +436,15 @@ export class Game {
 
   private spawnEnemyBullet(origin: THREE.Vector3, direction: THREE.Vector3) {
     const mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.45, 8, 8),
+      new THREE.SphereGeometry(0.34, 8, 8),
       new THREE.MeshBasicMaterial({ color: 0xff653d }),
     )
     mesh.position.copy(origin)
     this.scene.add(mesh)
     this.enemyBullets.push({
       mesh,
-      vel: direction.multiplyScalar(180),
-      life: 1.3,
+      vel: direction.multiplyScalar(125),
+      life: 1.2,
     })
   }
 
@@ -430,7 +454,7 @@ export class Game {
       bullet.life -= dt
       bullet.mesh.position.addScaledVector(bullet.vel, dt)
       if (bullet.mesh.position.distanceTo(this.jet.group.position) < 3.2) {
-        this.hp -= 12
+        this.hp -= 6
         this.particles.explode(bullet.mesh.position, 0.35)
         bullet.life = 0
       }

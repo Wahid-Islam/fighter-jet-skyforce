@@ -6,7 +6,7 @@ export class Enemy {
   alive = true
   velocity = new THREE.Vector3()
   private t = Math.random() * 100
-  private fireCooldown = 0.35 + Math.random() * 0.8
+  private fireCooldown = 2.5 + Math.random() * 2
 
   constructor(pos: THREE.Vector3) {
     this.mesh = new THREE.Group()
@@ -48,14 +48,14 @@ export class Enemy {
     if (!this.alive) return
     this.t += dt
     this.fireCooldown -= dt
-    const interceptPoint = playerPos.clone().addScaledVector(playerForward, 42)
+    const interceptPoint = playerPos.clone().addScaledVector(playerForward, 100)
     const toPlayer = interceptPoint.sub(this.mesh.position)
     const dist = toPlayer.length()
     toPlayer.normalize()
 
-    // Keep enemies in front of the player so they remain visible and attackable.
+    // Hold a visible engagement distance instead of diving into the player.
     const side = new THREE.Vector3().crossVectors(toPlayer, new THREE.Vector3(0, 1, 0)).normalize()
-    const desired = toPlayer.multiplyScalar(dist > 120 ? 105 : dist < 25 ? -25 : 70).add(side.multiplyScalar(12))
+    const desired = toPlayer.multiplyScalar(dist > 150 ? 72 : dist < 65 ? -24 : 30).add(side.multiplyScalar(18))
     desired.y += Math.sin(this.t * 0.7) * 8
     this.velocity.lerp(desired, 1 - Math.exp(-dt * 2))
     this.mesh.position.addScaledVector(this.velocity, dt)
@@ -72,9 +72,9 @@ export class Enemy {
     if (!this.alive || this.fireCooldown > 0) return null
     const origin = this.mesh.localToWorld(new THREE.Vector3(2.4, 0, 0))
     const toPlayer = playerPos.clone().sub(origin)
-    if (toPlayer.lengthSq() > 180 * 180) return null
-    this.fireCooldown = 1.8 + Math.random() * 1.2
-    const travelTime = Math.min(toPlayer.length() / 180, 1.1)
+    if (toPlayer.lengthSq() > 150 * 150) return null
+    this.fireCooldown = 4.5 + Math.random() * 2
+    const travelTime = Math.min(toPlayer.length() / 125, 1.1)
     const aimPoint = playerPos.clone().addScaledVector(playerVelocity, travelTime)
     return { origin, direction: aimPoint.sub(origin).normalize() }
   }
