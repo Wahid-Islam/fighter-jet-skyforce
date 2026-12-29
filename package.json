@@ -1,0 +1,22 @@
+{
+  "name": "fighter-jet-skyforce",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Web-based fighter jet game with advanced graphics — mobile & desktop browsers",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "deploy": "npm run build && gh-pages -d dist"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "gh-pages": "^6.3.0",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.5"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  }
+}

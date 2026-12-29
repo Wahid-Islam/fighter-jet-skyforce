@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#0a1628" />
+    <title>SkyForce — Fighter Jet</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+
+      <div id="hud">
+        <div id="hud-top">
+          <div class="hud-panel" id="speed-panel">
+            <span class="label">SPD</span>
+            <span class="value" id="speed-val">420</span>
+            <span class="unit">kts</span>
+          </div>
+          <div class="hud-panel" id="alt-panel">
+            <span class="label">ALT</span>
+            <span class="value" id="alt-val">1200</span>
+            <span class="unit">ft</span>
+          </div>
+          <div class="hud-panel" id="score-panel">
+            <span class="label">SCORE</span>
+            <span class="value" id="score-val">0</span>
+          </div>
+        </div>
+        <div id="crosshair"></div>
+        <div id="hud-bottom">
+          <div class="bar-wrap">
+            <span class="label">THRUST</span>
+            <div class="bar"><div id="thrust-bar"></div></div>
+          </div>
+          <div class="bar-wrap">
+            <span class="label">HP</span>
+            <div class="bar"><div id="hp-bar"></div></div>
+          </div>
+        </div>
+        <div id="fx-badges" title="Active render features"></div>
+      </div>
+
+      <div id="touch-controls" aria-hidden="true">
+        <div id="stick-zone" class="touch-zone">
+          <div id="stick-base"><div id="stick-knob"></div></div>
+        </div>
+        <div id="right-zone" class="touch-zone">
+          <button type="button" id="btn-fire" class="touch-btn fire">FIRE</button>
+          <button type="button" id="btn-boost" class="touch-btn boost">BOOST</button>
+          <button type="button" id="btn-brake" class="touch-btn brake">BRAKE</button>
+        </div>
+      </div>
+
+      <div id="overlay" class="overlay">
+        <div class="overlay-card">
+          <p class="brand">SKYFORCE</p>
+          <h1>Fighter Jet</h1>
+          <p class="sub">PBR jet · ridged terrain · ocean spectrum · volumetric clouds · SSR · god rays</p>
+          <button type="button" id="btn-start" class="cta">ENGAGE</button>
+          <p class="controls-hint">
+            <span class="desk">WASD / Arrows · Space fire · Shift boost · Ctrl brake · Mouse look</span>
+            <span class="mob">Virtual stick · FIRE / BOOST / BRAKE</span>
+          </p>
+        </div>
+      </div>
+
+      <div id="loader">
+        <div class="loader-inner">
+          <div class="spinner"></div>
+          <p>Initializing flight systems…</p>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

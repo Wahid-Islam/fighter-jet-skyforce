@@ -1,0 +1,379 @@
+:root {
+  --bg: #0a1628;
+  --hud: #7ef0ff;
+  --hud-dim: rgba(126, 240, 255, 0.35);
+  --accent: #ff6b3d;
+  --ok: #5dff9a;
+  --danger: #ff4d6d;
+  --glass: rgba(8, 18, 36, 0.55);
+  --font: "Segoe UI", system-ui, sans-serif;
+  --display: "Bahnschrift", "Segoe UI Semibold", system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  font-family: var(--font);
+  color: #e8f4ff;
+  touch-action: none;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+
+#hud {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+}
+
+#hud-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: max(12px, env(safe-area-inset-top)) 16px 0;
+}
+
+.hud-panel {
+  min-width: 88px;
+  padding: 8px 12px;
+  background: var(--glass);
+  border: 1px solid var(--hud-dim);
+  backdrop-filter: blur(8px);
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-panel .label {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--hud);
+  opacity: 0.8;
+}
+
+.hud-panel .value {
+  font-family: var(--display);
+  font-size: 22px;
+  color: #fff;
+  line-height: 1.2;
+}
+
+.hud-panel .unit {
+  font-size: 11px;
+  opacity: 0.55;
+  margin-left: 4px;
+}
+
+#crosshair {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border: 1px solid rgba(126, 240, 255, 0.55);
+  border-radius: 50%;
+}
+
+#crosshair::before,
+#crosshair::after {
+  content: "";
+  position: absolute;
+  background: rgba(126, 240, 255, 0.7);
+}
+
+#crosshair::before {
+  left: 50%;
+  top: 4px;
+  bottom: 4px;
+  width: 1px;
+  margin-left: -0.5px;
+}
+
+#crosshair::after {
+  top: 50%;
+  left: 4px;
+  right: 4px;
+  height: 1px;
+  margin-top: -0.5px;
+}
+
+#hud-bottom {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 16px;
+  max-width: 420px;
+}
+
+.bar-wrap {
+  flex: 1;
+}
+
+.bar-wrap .label {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--hud);
+  opacity: 0.75;
+}
+
+.bar {
+  height: 6px;
+  margin-top: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--hud-dim);
+  overflow: hidden;
+}
+
+#thrust-bar,
+#hp-bar {
+  height: 100%;
+  width: 70%;
+  background: linear-gradient(90deg, var(--hud), #fff);
+  transition: width 0.08s linear;
+}
+
+#hp-bar {
+  background: linear-gradient(90deg, var(--danger), var(--ok));
+  width: 100%;
+}
+
+#fx-badges {
+  position: absolute;
+  top: max(72px, calc(env(safe-area-inset-top) + 60px));
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: rgba(126, 240, 255, 0.55);
+  text-align: right;
+  max-width: 140px;
+}
+
+#fx-badges span {
+  padding: 2px 6px;
+  border: 1px solid rgba(126, 240, 255, 0.2);
+  background: rgba(8, 18, 36, 0.4);
+}
+
+#touch-controls {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+
+body.touch #touch-controls {
+  display: block;
+}
+
+.touch-zone {
+  position: absolute;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  pointer-events: auto;
+}
+
+#stick-zone {
+  left: 20px;
+  width: 140px;
+  height: 140px;
+}
+
+#stick-base {
+  width: 120px;
+  height: 120px;
+  margin: 10px;
+  border-radius: 50%;
+  border: 2px solid rgba(126, 240, 255, 0.35);
+  background: rgba(8, 18, 36, 0.35);
+  position: relative;
+}
+
+#stick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  border-radius: 50%;
+  background: rgba(126, 240, 255, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  touch-action: none;
+}
+
+#right-zone {
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.touch-btn {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  background: rgba(8, 18, 36, 0.5);
+  color: #fff;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  pointer-events: auto;
+}
+
+.touch-btn.fire {
+  width: 88px;
+  height: 88px;
+  background: rgba(255, 77, 109, 0.45);
+  border-color: rgba(255, 77, 109, 0.8);
+}
+
+.touch-btn.boost {
+  background: rgba(255, 107, 61, 0.4);
+}
+
+.touch-btn.brake {
+  background: rgba(126, 240, 255, 0.25);
+}
+
+.touch-btn:active,
+.touch-btn.active {
+  transform: scale(0.94);
+  filter: brightness(1.2);
+}
+
+.overlay,
+#loader {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(60, 120, 180, 0.35), transparent 50%),
+    radial-gradient(ellipse at 70% 80%, rgba(255, 107, 61, 0.2), transparent 45%),
+    linear-gradient(160deg, #071018, #102848 55%, #0a1628);
+}
+
+.overlay.hidden,
+#loader.hidden {
+  display: none;
+}
+
+.overlay-card {
+  text-align: center;
+  padding: 28px 24px;
+  max-width: 420px;
+}
+
+.brand {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.42em;
+  color: var(--hud);
+}
+
+.overlay-card h1 {
+  margin: 8px 0 12px;
+  font-family: var(--display);
+  font-size: clamp(36px, 8vw, 56px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.sub {
+  margin: 0 0 24px;
+  opacity: 0.7;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.cta {
+  appearance: none;
+  border: 0;
+  padding: 14px 36px;
+  font-family: var(--display);
+  font-size: 16px;
+  letter-spacing: 0.2em;
+  font-weight: 700;
+  color: #061018;
+  background: linear-gradient(120deg, var(--hud), #fff);
+  cursor: pointer;
+}
+
+.cta:hover {
+  filter: brightness(1.08);
+}
+
+.controls-hint {
+  margin-top: 18px;
+  font-size: 12px;
+  opacity: 0.55;
+  line-height: 1.4;
+}
+
+.controls-hint .mob {
+  display: none;
+}
+
+body.touch .controls-hint .desk {
+  display: none;
+}
+
+body.touch .controls-hint .mob {
+  display: inline;
+}
+
+.loader-inner {
+  text-align: center;
+}
+
+.spinner {
+  width: 42px;
+  height: 42px;
+  margin: 0 auto 14px;
+  border: 3px solid rgba(126, 240, 255, 0.2);
+  border-top-color: var(--hud);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 700px) {
+  .hud-panel .value {
+    font-size: 18px;
+  }
+
+  #hud-bottom {
+    bottom: max(170px, calc(env(safe-area-inset-bottom) + 150px));
+  }
+}
