@@ -36,6 +36,7 @@ export class Game {
   private sunLight!: THREE.DirectionalLight
 
   private velocity = new THREE.Vector3(40, 0, 0)
+  private airspeed = 40
   private throttle = 0.65
   private hp = 100
   private score = 0
@@ -243,11 +244,10 @@ export class Game {
 
     // Throttle
     if (inp.throttleDelta) this.throttle = clamp(this.throttle + inp.throttleDelta * dt, 0.15, 1)
-    if (inp.boost) this.throttle = clamp(this.throttle + dt * 0.5, 0.15, 1)
-    if (inp.brake) this.throttle = clamp(this.throttle - dt * 0.7, 0.15, 1)
+    if (inp.boost) this.throttle = clamp(this.throttle + dt * 0.35, 0.15, 1)
+    if (inp.brake) this.throttle = clamp(this.throttle - dt * 0.9, 0.15, 1)
 
-    const maxSpeed = 90 + this.throttle * 140 + (inp.boost ? 80 : 0)
-    const targetSpeed = maxSpeed * (0.35 + this.throttle * 0.65)
+    const targetSpeed = 32 + this.throttle * 48 + (inp.boost ? 18 : 0)
 
     // Flight dynamics (arcade)
     const jet = this.jet.group
@@ -266,13 +266,12 @@ export class Game {
 
     const forward = new THREE.Vector3(1, 0, 0).applyQuaternion(jet.quaternion)
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(jet.quaternion)
-    const speed = this.velocity.length()
-    const newSpeed = THREE.MathUtils.lerp(speed, targetSpeed, 1 - Math.exp(-dt * 1.5))
-    this.velocity.copy(forward).multiplyScalar(newSpeed)
+    this.airspeed = THREE.MathUtils.lerp(this.airspeed, targetSpeed, 1 - Math.exp(-dt * 2.4))
+    this.velocity.copy(forward).multiplyScalar(this.airspeed)
     this.velocity.y += this.verticalVelocity
 
     // Mild gravity when slow
-    if (newSpeed < 50) this.velocity.y -= (50 - newSpeed) * 0.15 * dt
+    if (this.airspeed < 28) this.velocity.y -= (28 - this.airspeed) * 0.15 * dt
 
     jet.position.addScaledVector(this.velocity, dt)
     jet.position.z = clamp(jet.position.z, -this.terrain.size * 0.46, this.terrain.size * 0.46)
@@ -304,7 +303,7 @@ export class Game {
       jet.localToWorld(new THREE.Vector3(-0.5, 0, -3.8)),
       ...this.exhaustBuf,
     ]
-    const vaporIntensity = clamp((newSpeed - 60) / 120, 0, 1) * (0.4 + Math.abs(inp.roll) * 0.8)
+    const vaporIntensity = clamp((this.airspeed - 35) / 55, 0, 1) * (0.4 + Math.abs(inp.roll) * 0.8)
     this.vapor.update(t, wingTips, forward, vaporIntensity + (inp.boost ? 0.5 : 0), this.camera)
 
     // Weapons
@@ -338,7 +337,7 @@ export class Game {
     this.sunLight.target.position.copy(jet.position)
     this.sunLight.target.updateMatrixWorld()
 
-    this.updateHud(newSpeed)
+    this.updateHud(this.airspeed)
     if (this.hp <= 0) this.respawn()
   }
 
@@ -456,6 +455,7 @@ export class Game {
     this.jet.group.position.set(-40, 100, 0)
     this.jet.group.rotation.set(0, 0, 0)
     this.velocity.set(40, 0, 0)
+    this.airspeed = 40
     this.verticalVelocity = 0
     this.heading = 0
     this.throttle = 0.65
