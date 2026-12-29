@@ -1,10 +1,19 @@
 import * as THREE from 'three'
+import { softDot } from '../utils/softDot'
 
 /** Procedural high-detail fighter with PBR materials. */
 export class Jet {
   readonly group = new THREE.Group()
   readonly exhaustPoints: THREE.Object3D[] = []
-  private afterburnerMats: THREE.MeshBasicMaterial[] = []
+  private flames: THREE.Group[] = []
+  private glows: THREE.Sprite[] = []
+  private glowMat = new THREE.SpriteMaterial({
+    map: softDot(),
+    color: 0x6fb4ff,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  })
   private canopy!: THREE.Mesh
 
   constructor() {
@@ -31,9 +40,9 @@ export class Jet {
   }
 
   private buildAirframe() {
-    const fuselageMat = this.paint(0xb8c4d4, 0.38)
+    const fuselageMat = this.paint(0x7d8a9c, 0.34)
     const darkMat = this.paint(0x1a2330, 0.45)
-    const accentMat = this.paint(0xc45a2c, 0.4)
+    const accentMat = this.paint(0x3f4a5a, 0.4)
     const panelMat = this.metal(0x8a96a8, 0.88, 0.32)
     const intakeMat = this.metal(0x111820, 0.95, 0.2)
     const glassMat = new THREE.MeshPhysicalMaterial({
@@ -92,7 +101,7 @@ export class Jet {
     wingL.castShadow = true
     this.group.add(wingL)
     const wingR = wingL.clone()
-    wingR.scale.z = -1
+    wingR.scale.y = -1
     this.group.add(wingR)
 
     // Leading-edge extensions
@@ -105,12 +114,32 @@ export class Jet {
     lexR.rotation.y *= -1
     this.group.add(lexR)
 
-    // Vertical stabilizer
-    const vert = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.5, 0.08), darkMat)
-    vert.position.set(-2.1, 0.85, 0)
-    vert.rotation.z = 0.15
-    vert.castShadow = true
-    this.group.add(vert)
+    // Twin canted tail fins with livery stripes
+    const finShape = new THREE.Shape()
+    finShape.moveTo(0.7, 0)
+    finShape.lineTo(-0.35, 1.55)
+    finShape.lineTo(-1.0, 1.55)
+    finShape.lineTo(-0.8, 0)
+    finShape.closePath()
+    const finGeo = new THREE.ExtrudeGeometry(finShape, { depth: 0.07, bevelEnabled: false })
+    finGeo.translate(0, 0, -0.035)
+    const stripes: [number, number, number, number][] = [
+      [1.42, -0.66, 0.72, 0xe8a21c],
+      [1.18, -0.55, 0.85, 0x11161f],
+      [0.98, -0.45, 0.98, 0xe8a21c],
+    ]
+    for (const side of [-1, 1]) {
+      const fin = new THREE.Mesh(finGeo, fuselageMat)
+      fin.position.set(-1.9, 0.3, side * 0.48)
+      fin.rotation.x = side * 0.32
+      fin.castShadow = true
+      for (const [y, x, chord, color] of stripes) {
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(chord, 0.13, 0.09), this.paint(color))
+        stripe.position.set(x, y, 0)
+        fin.add(stripe)
+      }
+      this.group.add(fin)
+    }
 
     // Twin horizontal stabs
     const hstab = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.06, 1.8), fuselageMat)
@@ -136,18 +165,16 @@ export class Jet {
       nozzle.position.set(-2.85, -0.12, side * 0.38)
       this.group.add(nozzle)
 
-      const glowMat = new THREE.MeshBasicMaterial({
-        color: 0xff6a2a,
-        transparent: true,
-        opacity: 0.55,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      })
-      this.afterburnerMats.push(glowMat)
-      const glow = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.9, 12, 1, true), glowMat)
-      glow.rotation.z = Math.PI / 2
-      glow.position.set(-3.4, -0.12, side * 0.38)
+      const flame = new THREE.Group()
+      flame.position.set(-3.1, -0.12, side * 0.38)
+      flame.add(this.plume(0.25, 1, 0x2f7bff), this.plume(0.13, 0.55, 0xdff2ff))
+      this.group.add(flame)
+      this.flames.push(flame)
+
+      const glow = new THREE.Sprite(this.glowMat)
+      glow.position.copy(flame.position)
       this.group.add(glow)
+      this.glows.push(glow)
 
       const exhaustAnchor = new THREE.Object3D()
       exhaustAnchor.position.set(-3.55, -0.12, side * 0.38)
@@ -187,11 +214,36 @@ export class Jet {
     this.group.scale.setScalar(1.15)
   }
 
-  setAfterburner(amount: number) {
-    for (const m of this.afterburnerMats) {
-      m.opacity = 0.15 + amount * 0.75
-      m.color.setHSL(0.07 - amount * 0.03, 1, 0.55 + amount * 0.15)
+  /** Additive cone, base at the nozzle, fading toward the tip. */
+  private plume(radius: number, length: number, color: number): THREE.Mesh {
+    const geo = new THREE.ConeGeometry(radius, length, 20, 8, true)
+    geo.translate(0, length / 2, 0)
+    const positions = geo.attributes.position
+    const colors = new Float32Array(positions.count * 3)
+    for (let i = 0; i < positions.count; i++) {
+      const fade = Math.pow(Math.max(0, 1 - positions.getY(i) / length), 1.4)
+      colors.fill(fade, i * 3, i * 3 + 3)
     }
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+    geo.rotateZ(Math.PI / 2)
+    return new THREE.Mesh(
+      geo,
+      new THREE.MeshBasicMaterial({
+        color,
+        vertexColors: true,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    )
+  }
+
+  setAfterburner(amount: number) {
+    const flicker = 0.92 + Math.random() * 0.16
+    for (const flame of this.flames) flame.scale.set((0.9 + amount * 2.8) * flicker, 1, 1)
+    for (const glow of this.glows) glow.scale.setScalar((0.7 + amount * 0.7) * flicker)
+    this.glowMat.opacity = 0.35 + amount * 0.55
   }
 
   /** World-space exhaust positions for particles / vapor. */

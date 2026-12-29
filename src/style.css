@@ -1,3 +1,9 @@
+@font-face {
+  font-family: "Kenney Future";
+  src: url("/assets/kenney/kenvector_future.ttf") format("truetype");
+  font-display: swap;
+}
+
 :root {
   --bg: #0a1628;
   --hud: #7ef0ff;
@@ -7,7 +13,7 @@
   --danger: #ff4d6d;
   --glass: rgba(8, 18, 36, 0.55);
   --font: "Segoe UI", system-ui, sans-serif;
-  --display: "Bahnschrift", "Segoe UI Semibold", system-ui, sans-serif;
+  --display: "Kenney Future", "Bahnschrift", "Segoe UI Semibold", system-ui, sans-serif;
 }
 
 * {
@@ -53,7 +59,9 @@ body,
 .hud-panel {
   min-width: 88px;
   padding: 8px 12px;
-  background: var(--glass);
+  background:
+    linear-gradient(rgba(8, 18, 36, 0.76), rgba(8, 18, 36, 0.76)),
+    url("/assets/kenney/blue_panel.png") center / 100% 100%;
   border: 1px solid var(--hud-dim);
   backdrop-filter: blur(8px);
   font-variant-numeric: tabular-nums;
@@ -233,31 +241,36 @@ body.touch #touch-controls {
 }
 
 .touch-btn {
+  appearance: none;
   width: 72px;
   height: 72px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  background: rgba(8, 18, 36, 0.5);
+  border: 0;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
   color: #fff;
   font-weight: 700;
   font-size: 11px;
   letter-spacing: 0.08em;
   pointer-events: auto;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
 
 .touch-btn.fire {
   width: 88px;
   height: 88px;
-  background: rgba(255, 77, 109, 0.45);
-  border-color: rgba(255, 77, 109, 0.8);
+  background-image: url("/assets/kenney/red_circle.png");
 }
 
 .touch-btn.boost {
-  background: rgba(255, 107, 61, 0.4);
+  background-image: url("/assets/kenney/yellow_circle.png");
+  color: #1b2532;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.6);
 }
 
 .touch-btn.brake {
-  background: rgba(126, 240, 255, 0.25);
+  background-image: url("/assets/kenney/blue_circle.png");
 }
 
 .touch-btn:active,
@@ -315,13 +328,15 @@ body.touch #touch-controls {
 .cta {
   appearance: none;
   border: 0;
-  padding: 14px 36px;
+  width: 190px;
+  height: 45px;
+  padding: 0;
   font-family: var(--display);
   font-size: 16px;
   letter-spacing: 0.2em;
   font-weight: 700;
   color: #061018;
-  background: linear-gradient(120deg, var(--hud), #fff);
+  background: url("/assets/kenney/yellow_button03.png") center / 100% 100% no-repeat;
   cursor: pointer;
 }
 
@@ -376,4 +391,8 @@ body.touch .controls-hint .mob {
   #hud-bottom {
     bottom: max(170px, calc(env(safe-area-inset-bottom) + 150px));
   }
+}
+
+#fx-badges {
+  display: none;
 }

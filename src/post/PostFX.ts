@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 
 /**
@@ -53,7 +54,7 @@ const CombinedFXShader = {
     // Cheap screen-space reflection: march along reflected screen dir using depth discontinuities
     vec3 ssr(vec3 base, float depth) {
       float ndcDepth = depth;
-      if (ndcDepth > 0.999) return base;
+      if (enableSSR < 0.001 || ndcDepth > 0.999) return base;
 
       // Fake normals from depth derivatives
       float dx = linearize(texture2D(tDepth, vUv + vec2(1.0 / resolution.x, 0.0)).x)
@@ -87,13 +88,14 @@ const CombinedFXShader = {
     }
 
     vec3 godRays(vec3 color) {
+      if (enableRays < 0.001) return color;
       vec2 uv = vUv;
-      vec2 delta = (uv - sunScreen) / 14.0;
+      vec2 delta = (uv - sunScreen) / 6.0;
       float illumination = 0.0;
       vec2 coord = uv;
-      for (int i = 0; i < 14; i++) {
+      for (int i = 0; i < 6; i++) {
         coord -= delta;
-        illumination += texture2D(tDiffuse, clamp(coord, 0.0, 1.0)).r * 0.05;
+        illumination += texture2D(tDiffuse, clamp(coord, 0.0, 1.0)).r * 0.1;
       }
       float falloff = 1.0 - smoothstep(0.0, 0.85, length(uv - sunScreen));
       vec3 shafts = vec3(1.0, 0.92, 0.75) * illumination * falloff * sunStrength * enableRays;
@@ -101,10 +103,11 @@ const CombinedFXShader = {
     }
 
     vec3 anamorphic(vec3 color) {
+      if (enableAnamorphic < 0.001) return color;
       // Horizontal spectral streak (anamorphic lens flare character)
       vec2 px = 1.0 / resolution;
       vec3 streak = vec3(0.0);
-      for (int i = 1; i <= 8; i++) {
+      for (int i = 1; i <= 4; i++) {
         float w = 1.0 / float(i);
         vec2 o = vec2(px.x * float(i) * 6.0, 0.0);
         streak.r += texture2D(tDiffuse, vUv + o).r * w;
@@ -114,7 +117,7 @@ const CombinedFXShader = {
         streak.g += texture2D(tDiffuse, vUv - o * 0.85).g * w;
         streak.b += texture2D(tDiffuse, vUv + o).b * w;
       }
-      streak /= 8.0;
+      streak /= 4.0;
       float bright = smoothstep(0.55, 0.95, (color.r + color.g + color.b) / 3.0);
       float flare = bright * 0.35 * enableAnamorphic;
 
@@ -130,14 +133,12 @@ const CombinedFXShader = {
 
     void main() {
       vec4 texel = texture2D(tDiffuse, vUv);
-      float depth = texture2D(tDepth, vUv).x;
+      float depth = 1.0;
+      if (enableSSR > 0.001) depth = texture2D(tDepth, vUv).x;
       vec3 col = texel.rgb;
       col = ssr(col, depth);
       col = godRays(col);
       col = anamorphic(col);
-      // Mild filmic tonemap
-      col = col / (col + vec3(1.0));
-      col = pow(col, vec3(1.0 / 1.05));
       gl_FragColor = vec4(col, texel.a);
     }
   `,
@@ -166,7 +167,7 @@ export class PostFX {
     this.composer = new EffectComposer(renderer)
     this.composer.addPass(new RenderPass(scene, camera))
 
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.35, 0.6, 0.85)
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.2, 0.4, 0.95)
     this.composer.addPass(this.bloom)
 
     this.fxPass = new ShaderPass(CombinedFXShader)
@@ -175,13 +176,14 @@ export class PostFX {
     this.fxPass.uniforms.cameraNear.value = camera.near
     this.fxPass.uniforms.cameraFar.value = camera.far
     this.composer.addPass(this.fxPass)
+    this.composer.addPass(new OutputPass())
   }
 
   setQuality(mobile: boolean) {
-    this.bloom.strength = mobile ? 0.22 : 0.35
-    this.fxPass.uniforms.enableSSR.value = mobile ? 0.65 : 1
-    this.fxPass.uniforms.enableRays.value = 1
-    this.fxPass.uniforms.enableAnamorphic.value = mobile ? 0.7 : 1
+    this.bloom.strength = mobile ? 0.08 : 0.12
+    this.fxPass.uniforms.enableSSR.value = 0
+    this.fxPass.uniforms.enableRays.value = 0
+    this.fxPass.uniforms.enableAnamorphic.value = mobile ? 0.15 : 0.25
   }
 
   resize(w: number, h: number) {
@@ -194,10 +196,11 @@ export class PostFX {
   }
 
   render(time: number) {
-    // Depth prepass for SSR
-    this.renderer.setRenderTarget(this.depthTarget)
-    this.renderer.render(this.scene, this.camera)
-    this.renderer.setRenderTarget(null)
+    if (this.fxPass.uniforms.enableSSR.value > 0) {
+      this.renderer.setRenderTarget(this.depthTarget)
+      this.renderer.render(this.scene, this.camera)
+      this.renderer.setRenderTarget(null)
+    }
 
     // Project sun for god rays
     const sunNdc = this.sunWorld.clone().project(this.camera)

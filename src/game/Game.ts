@@ -5,6 +5,7 @@ import { Terrain } from '../world/Terrain'
 import { Ocean } from '../world/Ocean'
 import { City } from '../world/City'
 import { Foliage } from '../world/Foliage'
+import { Waterways } from '../world/Waterways'
 import { Clouds } from '../world/Clouds'
 import { ParticleSystem } from '../effects/Particles'
 import { VaporTrails } from '../effects/Vapor'
@@ -40,11 +41,13 @@ export class Game {
   private score = 0
   private running = false
   private bullets: Bullet[] = []
+  private enemyBullets: Bullet[] = []
   private enemies: Enemy[] = []
   private fireCooldown = 0
   private exhaustBuf: THREE.Vector3[] = []
   private mobile = false
-  private camOffset = new THREE.Vector3(-14, 4.5, 0)
+  private camOffset = new THREE.Vector3(-8, 3.2, 0)
+  private flightControls = new THREE.Vector3()
 
   private el = {
     speed: document.getElementById('speed-val')!,
@@ -69,7 +72,7 @@ export class Game {
       powerPreference: 'high-performance',
       alpha: false,
     })
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.mobile ? 1.5 : 2))
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
     this.renderer.setSize(window.innerWidth, window.innerHeight)
     this.renderer.shadowMap.enabled = !this.mobile
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
@@ -77,7 +80,7 @@ export class Game {
     this.renderer.toneMappingExposure = 1.05
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
 
-    this.camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.5, 2200)
+    this.camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.5, 2200)
     this.input = new Input(canvas)
 
     this.buildWorld()
@@ -118,8 +121,8 @@ export class Game {
   }
 
   private buildWorld() {
-    this.scene.background = new THREE.Color(0x6aa4d8)
-    this.scene.fog = new THREE.FogExp2(0x87b4d8, 0.00055)
+    this.scene.background = new THREE.Color(0x8fbce8)
+    this.scene.fog = new THREE.FogExp2(0xbcd0e0, 0.00045)
 
     // Hemisphere + sun for PBR
     const hemi = new THREE.HemisphereLight(0xbfdfff, 0x3a2a18, 0.55)
@@ -129,7 +132,7 @@ export class Game {
     this.sunLight.position.copy(this.sunDir).multiplyScalar(400)
     this.sunLight.castShadow = !this.mobile
     if (this.sunLight.castShadow) {
-      this.sunLight.shadow.mapSize.set(2048, 2048)
+      this.sunLight.shadow.mapSize.set(1024, 1024)
       this.sunLight.shadow.camera.near = 10
       this.sunLight.shadow.camera.far = 900
       this.sunLight.shadow.camera.left = -220
@@ -152,21 +155,27 @@ export class Game {
     pmrem.dispose()
 
     const segs = this.mobile ? 128 : 192
-    this.terrain = new Terrain(1200, segs)
+    this.terrain = new Terrain(1200, segs, [
+      { x: 180, z: 120, radius: 145, transition: 65 },
+      { x: -180, z: -290, radius: 42, transition: 30, heightOffset: -7 },
+      { x: 90, z: 330, radius: 54, transition: 34, heightOffset: -8 },
+    ])
     this.scene.add(this.terrain.mesh)
 
-    this.ocean = new Ocean()
+    this.ocean = new Ocean(this.mobile)
     this.scene.add(this.ocean.mesh)
 
-    this.scene.add(new City().group)
+    this.scene.add(new Waterways(this.terrain).group)
+    const cityCenter = new THREE.Vector3(180, 0, 120)
+    this.scene.add(new City(this.terrain, cityCenter).group)
 
     const foliageCount = this.mobile ? 450 : 900
-    this.scene.add(new Foliage(this.terrain, foliageCount).group)
+    this.scene.add(new Foliage(this.terrain, foliageCount, cityCenter).group)
 
-    this.clouds = new Clouds(this.mobile ? 0.45 : 1)
+    this.clouds = new Clouds(this.mobile ? 0.25 : 0.45)
     this.scene.add(this.clouds.mesh)
 
-    this.particles = new ParticleSystem(this.mobile ? 700 : 1400)
+    this.particles = new ParticleSystem(this.mobile ? 450 : 900)
     this.scene.add(this.particles.points)
 
     this.vapor = new VaporTrails()
@@ -180,15 +189,15 @@ export class Game {
 
   private spawnEnemies() {
     const spots = [
-      new THREE.Vector3(80, 90, 60),
-      new THREE.Vector3(-100, 110, -120),
-      new THREE.Vector3(40, 100, -180),
-      new THREE.Vector3(-220, 85, 40),
-      new THREE.Vector3(120, 130, 140),
-      new THREE.Vector3(-60, 95, 200),
+      new THREE.Vector3(42, 10, 22),
+      new THREE.Vector3(55, -8, -28),
+      new THREE.Vector3(78, 16, -4),
+      new THREE.Vector3(96, -14, 34),
+      new THREE.Vector3(120, 24, -40),
+      new THREE.Vector3(142, -18, 2),
     ]
     for (const p of spots) {
-      const e = new Enemy(p)
+      const e = new Enemy(this.jet.group.position.clone().add(p))
       this.enemies.push(e)
       this.scene.add(e.mesh)
     }
@@ -227,6 +236,10 @@ export class Game {
 
   private update(dt: number, t: number) {
     const inp = this.input.sample()
+    const controlResponse = 1 - Math.exp(-dt * 5)
+    this.flightControls.x = THREE.MathUtils.lerp(this.flightControls.x, inp.pitch, controlResponse)
+    this.flightControls.y = THREE.MathUtils.lerp(this.flightControls.y, inp.roll, controlResponse)
+    this.flightControls.z = THREE.MathUtils.lerp(this.flightControls.z, inp.yaw, controlResponse)
 
     // Throttle
     if (inp.throttleDelta) this.throttle = clamp(this.throttle + inp.throttleDelta * dt, 0.15, 1)
@@ -238,9 +251,10 @@ export class Game {
 
     // Flight dynamics (arcade)
     const jet = this.jet.group
-    jet.rotateZ(-inp.roll * 1.8 * dt)
-    jet.rotateX(inp.pitch * 1.5 * dt)
-    jet.rotateY(-inp.yaw * 0.9 * dt)
+    // The jet faces +X: pitch is around local Z, roll around local X.
+    jet.rotateX(-this.flightControls.y * 1.15 * dt)
+    jet.rotateZ(-this.flightControls.x * 1.2 * dt)
+    jet.rotateY(-this.flightControls.z * 0.65 * dt)
 
     const forward = new THREE.Vector3(1, 0, 0).applyQuaternion(jet.quaternion)
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(jet.quaternion)
@@ -268,7 +282,7 @@ export class Game {
     this.jet.getExhaustWorld(this.exhaustBuf)
     const back = forward.clone().multiplyScalar(-1)
     for (const p of this.exhaustBuf) {
-      this.particles.emitExhaust(p, back, inp.boost ? 1 : this.throttle)
+      if (inp.boost) this.particles.emitExhaust(p, back, 1)
     }
     // Wingtip vapor anchors
     const wingTips = [
@@ -290,6 +304,7 @@ export class Game {
 
     this.updateBullets(dt)
     this.updateEnemies(dt)
+    this.updateEnemyBullets(dt)
     this.particles.update(dt)
 
     // Camera chase + look
@@ -301,7 +316,7 @@ export class Game {
       ),
     )
     this.camera.position.lerp(desiredCam, 1 - Math.exp(-dt * 6))
-    const lookAt = jet.position.clone().add(forward.clone().multiplyScalar(18)).add(up.clone().multiplyScalar(1.5))
+    const lookAt = jet.position.clone().add(forward.clone().multiplyScalar(12)).add(up.clone().multiplyScalar(1.2))
     this.camera.lookAt(lookAt)
 
     // Sun follows for shadow
@@ -359,13 +374,58 @@ export class Game {
       if (e.mesh.position.distanceTo(this.jet.group.position) < 4) {
         this.hp -= 30 * dt
       }
+      const shot = e.fireAt(this.jet.group.position, this.velocity)
+      if (shot) this.spawnEnemyBullet(shot.origin, shot.direction)
     }
     // Respawn wave
     if (this.enemies.every((e) => !e.alive)) {
-      for (const e of this.enemies) this.scene.remove(e.mesh)
+      for (const e of this.enemies) this.removeEnemy(e)
       this.enemies = []
       this.spawnEnemies()
       this.score += 500
+    }
+  }
+
+  private removeEnemy(enemy: Enemy) {
+    this.scene.remove(enemy.mesh)
+    enemy.mesh.traverse((object) => {
+      if (!(object instanceof THREE.Mesh)) return
+      object.geometry.dispose()
+      const materials = Array.isArray(object.material) ? object.material : [object.material]
+      for (const material of materials) material.dispose()
+    })
+  }
+
+  private spawnEnemyBullet(origin: THREE.Vector3, direction: THREE.Vector3) {
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.45, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xff653d }),
+    )
+    mesh.position.copy(origin)
+    this.scene.add(mesh)
+    this.enemyBullets.push({
+      mesh,
+      vel: direction.multiplyScalar(180),
+      life: 1.3,
+    })
+  }
+
+  private updateEnemyBullets(dt: number) {
+    for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
+      const bullet = this.enemyBullets[i]
+      bullet.life -= dt
+      bullet.mesh.position.addScaledVector(bullet.vel, dt)
+      if (bullet.mesh.position.distanceTo(this.jet.group.position) < 3.2) {
+        this.hp -= 12
+        this.particles.explode(bullet.mesh.position, 0.35)
+        bullet.life = 0
+      }
+      if (bullet.life <= 0) {
+        this.scene.remove(bullet.mesh)
+        bullet.mesh.geometry.dispose()
+        ;(bullet.mesh.material as THREE.Material).dispose()
+        this.enemyBullets.splice(i, 1)
+      }
     }
   }
 
@@ -382,7 +442,17 @@ export class Game {
     this.jet.group.position.set(-40, 100, 0)
     this.jet.group.rotation.set(0, 0, 0)
     this.velocity.set(40, 0, 0)
+    this.flightControls.set(0, 0, 0)
     this.throttle = 0.65
     this.score = Math.max(0, this.score - 200)
+    for (const enemyBullet of this.enemyBullets) {
+      this.scene.remove(enemyBullet.mesh)
+      enemyBullet.mesh.geometry.dispose()
+      ;(enemyBullet.mesh.material as THREE.Material).dispose()
+    }
+    this.enemyBullets = []
+    for (const enemy of this.enemies) this.removeEnemy(enemy)
+    this.enemies = []
+    this.spawnEnemies()
   }
 }

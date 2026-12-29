@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { softDot } from '../utils/softDot'
 
 type Particle = {
   pos: THREE.Vector3
@@ -31,6 +32,7 @@ export class ParticleSystem {
     geo.setAttribute('size', new THREE.BufferAttribute(this.sizes, 1))
 
     const mat = new THREE.PointsMaterial({
+      map: softDot(),
       size: 1.2,
       vertexColors: true,
       transparent: true,

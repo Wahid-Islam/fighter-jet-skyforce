@@ -113,8 +113,9 @@ export class Ocean {
   readonly mesh: THREE.Mesh
   readonly material: THREE.ShaderMaterial
 
-  constructor() {
-    const geo = new THREE.PlaneGeometry(1600, 1600, 180, 180)
+  constructor(lowDetail = false) {
+    const segments = lowDetail ? 72 : 120
+    const geo = new THREE.PlaneGeometry(1600, 1600, segments, segments)
     geo.rotateX(-Math.PI / 2)
     this.material = new THREE.ShaderMaterial({
       uniforms: {

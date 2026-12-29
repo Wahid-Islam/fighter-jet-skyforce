@@ -1,12 +1,16 @@
 import * as THREE from 'three'
 import { hash2 } from '../utils/noise'
+import type { Terrain } from './Terrain'
 
-/** Instanced procedural downtown grid with window emissives. */
+/** Instanced daytime city blocks with varied massing, glazing, and rooftops. */
 export class City {
   readonly group = new THREE.Group()
 
-  constructor(center = new THREE.Vector3(-180, 0, 80)) {
-    this.group.position.copy(center)
+  constructor(
+    terrain: Terrain,
+    center = new THREE.Vector3(180, 0, 120),
+  ) {
+    this.group.position.set(center.x, terrain.getHeight(center.x, center.z), center.z)
     this.group.name = 'proceduralCity'
     this.build()
   }
@@ -14,121 +18,186 @@ export class City {
   private build() {
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(220, 220),
-      new THREE.MeshStandardMaterial({ color: 0x1a1f28, metalness: 0.2, roughness: 0.9 }),
+      new THREE.MeshStandardMaterial({ color: 0x64705c, roughness: 0.96 }),
     )
     ground.rotation.x = -Math.PI / 2
-    ground.position.y = 0.05
+    ground.position.y = -0.08
     ground.receiveShadow = true
     this.group.add(ground)
 
-    // Roads
-    const roadMat = new THREE.MeshStandardMaterial({ color: 0x0e1116, metalness: 0.1, roughness: 0.95 })
+    const roadMat = new THREE.MeshStandardMaterial({
+      color: 0x343b40,
+      metalness: 0.04,
+      roughness: 0.94,
+    })
     for (let i = -4; i <= 4; i++) {
-      const h = new THREE.Mesh(new THREE.PlaneGeometry(220, 8), roadMat)
-      h.rotation.x = -Math.PI / 2
-      h.position.set(0, 0.08, i * 24)
-      this.group.add(h)
-      const v = new THREE.Mesh(new THREE.PlaneGeometry(8, 220), roadMat)
-      v.rotation.x = -Math.PI / 2
-      v.position.set(i * 24, 0.08, 0)
-      this.group.add(v)
+      const horizontal = new THREE.Mesh(new THREE.PlaneGeometry(220, 9), roadMat)
+      horizontal.rotation.x = -Math.PI / 2
+      horizontal.position.set(0, 0.02, i * 24)
+      horizontal.receiveShadow = true
+      this.group.add(horizontal)
+
+      const vertical = new THREE.Mesh(new THREE.PlaneGeometry(9, 220), roadMat)
+      vertical.rotation.x = -Math.PI / 2
+      vertical.position.set(i * 24, 0.02, 0)
+      vertical.receiveShadow = true
+      this.group.add(vertical)
     }
 
-    const buildingGeo = new THREE.BoxGeometry(1, 1, 1)
-    buildingGeo.translate(0, 0.5, 0)
-    const count = 180
-    const mesh = new THREE.InstancedMesh(
-      buildingGeo,
-      new THREE.MeshStandardMaterial({
-        color: 0x6a7585,
-        metalness: 0.55,
-        roughness: 0.35,
-        envMapIntensity: 1.2,
-      }),
-      count,
+    const dashGeometry = new THREE.BoxGeometry(3, 0.035, 0.16)
+    const dashes = new THREE.InstancedMesh(
+      dashGeometry,
+      new THREE.MeshBasicMaterial({ color: 0xd8d2b8 }),
+      320,
     )
-    mesh.castShadow = true
-    mesh.receiveShadow = true
+    const dummy = new THREE.Object3D()
+    let dashIndex = 0
+    for (let road = -4; road <= 4; road++) {
+      for (let step = -8; step <= 8; step++) {
+        dummy.position.set(step * 12, 0.08, road * 24)
+        dummy.rotation.set(0, 0, 0)
+        dummy.updateMatrix()
+        dashes.setMatrixAt(dashIndex++, dummy.matrix)
 
-    const windowGeo = new THREE.PlaneGeometry(1, 1)
-    const windowMesh = new THREE.InstancedMesh(
-      windowGeo,
+        dummy.position.set(road * 24, 0.08, step * 12)
+        dummy.rotation.y = Math.PI / 2
+        dummy.updateMatrix()
+        dashes.setMatrixAt(dashIndex++, dummy.matrix)
+      }
+    }
+    dashes.count = dashIndex
+    dashes.instanceMatrix.needsUpdate = true
+    this.group.add(dashes)
+
+    const blockCount = 180
+    const buildingGeometries = [
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.CylinderGeometry(0.5, 0.5, 1, 10),
+      new THREE.BoxGeometry(1, 1, 1),
+    ]
+    for (const geometry of buildingGeometries) geometry.translate(0, 0.5, 0)
+
+    const buildingMaterial = new THREE.MeshStandardMaterial({
+      color: 0xe7e2d7,
+      metalness: 0.08,
+      roughness: 0.72,
+      envMapIntensity: 0.7,
+    })
+    const buildings = buildingGeometries.map(
+      (geometry) => new THREE.InstancedMesh(geometry, buildingMaterial, blockCount),
+    )
+    for (const mesh of buildings) {
+      mesh.castShadow = true
+      mesh.receiveShadow = true
+      this.group.add(mesh)
+    }
+
+    const windowCapacity = blockCount * 120
+    const windows = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(1, 1),
       new THREE.MeshStandardMaterial({
-        color: 0xffe0a8,
-        emissive: new THREE.Color(0xffc878),
-        emissiveIntensity: 1.4,
-        metalness: 0,
-        roughness: 1,
+        color: 0x7898a8,
+        emissive: 0x162b39,
+        emissiveIntensity: 0.22,
+        metalness: 0.18,
+        roughness: 0.28,
         side: THREE.DoubleSide,
       }),
-      count * 4,
+      windowCapacity,
     )
+    const rooftopUnits = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshStandardMaterial({ color: 0x85877f, roughness: 0.82 }),
+      blockCount,
+    )
+    rooftopUnits.castShadow = true
 
-    const dummy = new THREE.Object3D()
     const color = new THREE.Color()
-    let wIdx = 0
+    const palette = [0xe4ded2, 0xc8d1d2, 0xb9c2c3, 0xd7d1c5, 0xaeb9c1]
+    const used = [0, 0, 0]
+    let windowIndex = 0
+    let roofIndex = 0
 
-    let bi = 0
     for (let gx = -4; gx <= 4; gx++) {
       for (let gz = -4; gz <= 4; gz++) {
         if (Math.abs(gx) < 1 && Math.abs(gz) < 1) continue
-        if (bi >= count) break
-        const n = hash2(gx + 20, gz + 40)
-        if (n < 0.12) continue
+        const seed = hash2(gx + 20, gz + 40)
+        if (seed < 0.08) continue
 
-        const w = 6 + hash2(gx, gz) * 10
-        const d = 6 + hash2(gz, gx) * 10
-        const h = 12 + hash2(gx * 3.1, gz * 2.7) * 70
-        const x = gx * 24 + (hash2(gx, gz + 1) - 0.5) * 4
-        const z = gz * 24 + (hash2(gx + 2, gz) - 0.5) * 4
+        const x = gx * 24 + (hash2(gx, gz + 1) - 0.5) * 3
+        const z = gz * 24 + (hash2(gx + 2, gz) - 0.5) * 3
+        const width = 8 + hash2(gx, gz) * 9
+        const depth = 8 + hash2(gz, gx) * 9
+        const height = 14 + hash2(gx * 3.1, gz * 2.7) * 64
+        const type = Math.floor(hash2(gx * 4.7, gz * 1.9) * buildingGeometries.length)
+        const index = used[type]++
+        const building = buildings[type]
 
         dummy.position.set(x, 0, z)
-        dummy.scale.set(w, h, d)
-        dummy.rotation.set(0, 0, 0)
+        dummy.scale.set(width, height, depth)
+        dummy.rotation.set(0, type === 1 ? hash2(z, x) * Math.PI : 0, 0)
         dummy.updateMatrix()
-        mesh.setMatrixAt(bi, dummy.matrix)
+        building.setMatrixAt(index, dummy.matrix)
+        color.setHex(palette[Math.floor(seed * palette.length)])
+        const tone = 0.88 + hash2(gz, gx) * 0.18
+        color.multiplyScalar(tone)
+        building.setColorAt(index, color)
 
-        const tone = 0.35 + hash2(gx * 1.7, gz * 2.3) * 0.4
-        color.setRGB(tone * 0.7, tone * 0.75, tone * 0.85)
-        mesh.setColorAt(bi, color)
-
-        // Emissive window strips on 4 sides
-        for (let s = 0; s < 4 && wIdx < count * 4; s++) {
-          const lit = hash2(gx + s, gz + bi) > 0.35
-          if (!lit) continue
-          dummy.scale.set(w * 0.7, h * 0.75, 1)
-          dummy.position.set(x, h * 0.5, z)
-          dummy.rotation.set(0, (s * Math.PI) / 2, 0)
-          const offset = (s % 2 === 0 ? d : w) * 0.51 + 0.05
-          dummy.translateZ(offset)
-          dummy.updateMatrix()
-          windowMesh.setMatrixAt(wIdx++, dummy.matrix)
+        if (type !== 1) {
+          const columns = Math.max(2, Math.floor(width / 2.4))
+          const floors = Math.max(2, Math.floor(height / 3.6))
+          for (let side = 0; side < 4; side++) {
+            const across = side < 2 ? width : depth
+            const count = Math.min(columns, Math.max(2, Math.floor(across / 2.2)))
+            for (let row = 0; row < floors; row++) {
+              for (let column = 0; column < count; column++) {
+                if (windowIndex >= windowCapacity || hash2(seed + side * 4 + row, column + gz) < 0.14) continue
+                const offset = (column - (count - 1) / 2) * (across / count)
+                const u = (side === 0 || side === 1) ? offset : (side === 2 ? width / 2 + 0.025 : -width / 2 - 0.025)
+                const v = (side === 0 ? depth / 2 + 0.025 : side === 1 ? -depth / 2 - 0.025 : offset)
+                dummy.position.set(x + u, row * 3.6 + 2.4, z + v)
+                dummy.scale.set(0.9, 1.35, 1)
+                dummy.rotation.set(0, side * Math.PI / 2, 0)
+                dummy.updateMatrix()
+                windows.setMatrixAt(windowIndex++, dummy.matrix)
+              }
+            }
+          }
         }
-        bi++
+
+        if (hash2(x, z) > 0.18) {
+          dummy.position.set(x + width * 0.18, height + 0.7, z - depth * 0.12)
+          dummy.scale.set(width * 0.32, 1.4, depth * 0.28)
+          dummy.rotation.set(0, hash2(z, x) * Math.PI, 0)
+          dummy.updateMatrix()
+          rooftopUnits.setMatrixAt(roofIndex++, dummy.matrix)
+        }
       }
     }
-    mesh.count = bi
-    windowMesh.count = wIdx
-    mesh.instanceMatrix.needsUpdate = true
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
-    windowMesh.instanceMatrix.needsUpdate = true
 
-    this.group.add(mesh)
-    this.group.add(windowMesh)
+    for (let i = 0; i < buildings.length; i++) {
+      buildings[i].count = used[i]
+      buildings[i].instanceMatrix.needsUpdate = true
+      if (buildings[i].instanceColor) buildings[i].instanceColor!.needsUpdate = true
+    }
+    windows.count = windowIndex
+    windows.instanceMatrix.needsUpdate = true
+    rooftopUnits.count = roofIndex
+    rooftopUnits.instanceMatrix.needsUpdate = true
+    this.group.add(windows, rooftopUnits)
 
-    // Helipad landmark
     const pad = new THREE.Mesh(
       new THREE.CylinderGeometry(8, 8, 0.4, 24),
-      new THREE.MeshStandardMaterial({ color: 0x333840, metalness: 0.4, roughness: 0.6 }),
+      new THREE.MeshStandardMaterial({ color: 0x51575b, roughness: 0.72 }),
     )
     pad.position.set(0, 0.2, 0)
     this.group.add(pad)
-    const hMark = new THREE.Mesh(
+    const mark = new THREE.Mesh(
       new THREE.PlaneGeometry(4, 4),
-      new THREE.MeshBasicMaterial({ color: 0xffcc33, side: THREE.DoubleSide }),
+      new THREE.MeshBasicMaterial({ color: 0xf3c947, side: THREE.DoubleSide }),
     )
-    hMark.rotation.x = -Math.PI / 2
-    hMark.position.y = 0.45
-    this.group.add(hMark)
+    mark.rotation.x = -Math.PI / 2
+    mark.position.y = 0.45
+    this.group.add(mark)
   }
 }
