@@ -47,7 +47,8 @@ export class Game {
   private exhaustBuf: THREE.Vector3[] = []
   private mobile = false
   private camOffset = new THREE.Vector3(-8, 3.2, 0)
-  private lateralVelocity = new THREE.Vector2()
+  private verticalVelocity = 0
+  private heading = 0
 
   private el = {
     speed: document.getElementById('speed-val')!,
@@ -238,8 +239,7 @@ export class Game {
     const inp = this.input.sample()
     const damp = (current: number, target: number, rate: number) =>
       current + (target - current) * (1 - Math.exp(-rate * dt))
-    this.lateralVelocity.x = damp(this.lateralVelocity.x, inp.roll * 16, 6)
-    this.lateralVelocity.y = damp(this.lateralVelocity.y, -inp.pitch * 12, 6)
+    this.verticalVelocity = damp(this.verticalVelocity, -inp.pitch * 12, 6)
 
     // Throttle
     if (inp.throttleDelta) this.throttle = clamp(this.throttle + inp.throttleDelta * dt, 0.15, 1)
@@ -251,22 +251,25 @@ export class Game {
 
     // Flight dynamics (arcade)
     const jet = this.jet.group
-    // This model faces +X; steering velocity maps to bank, heading, and pitch.
+    const turnRate = inp.roll * 1.2 + inp.yaw * 0.65
+    this.heading = Math.atan2(
+      Math.sin(this.heading - turnRate * dt),
+      Math.cos(this.heading - turnRate * dt),
+    )
+    const pitchAngle = clamp(this.verticalVelocity * 0.035, -0.42, 0.42)
     jet.rotation.set(
-      -this.lateralVelocity.x * 0.022,
-      -this.lateralVelocity.x * 0.05,
-      this.lateralVelocity.y * 0.035,
+      -inp.roll * 0.48,
+      this.heading,
+      pitchAngle,
       'YXZ',
     )
-    jet.rotateY(-inp.yaw * 0.65 * dt)
 
     const forward = new THREE.Vector3(1, 0, 0).applyQuaternion(jet.quaternion)
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(jet.quaternion)
     const speed = this.velocity.length()
     const newSpeed = THREE.MathUtils.lerp(speed, targetSpeed, 1 - Math.exp(-dt * 1.5))
     this.velocity.copy(forward).multiplyScalar(newSpeed)
-    this.velocity.z += this.lateralVelocity.x
-    this.velocity.y += this.lateralVelocity.y
+    this.velocity.y += this.verticalVelocity
 
     // Mild gravity when slow
     if (newSpeed < 50) this.velocity.y -= (50 - newSpeed) * 0.15 * dt
@@ -280,11 +283,11 @@ export class Game {
       jet.position.y = ground
       this.hp -= 25 * dt
       this.velocity.y = Math.abs(this.velocity.y) * 0.3
-      this.lateralVelocity.y = Math.max(0, this.lateralVelocity.y)
+      this.verticalVelocity = Math.max(0, this.verticalVelocity)
     }
     if (jet.position.y > 420) {
       jet.position.y = 420
-      this.lateralVelocity.y = Math.min(0, this.lateralVelocity.y)
+      this.verticalVelocity = Math.min(0, this.verticalVelocity)
     }
 
     this.jet.setAfterburner(inp.boost ? 1 : this.throttle * 0.55)
@@ -453,7 +456,8 @@ export class Game {
     this.jet.group.position.set(-40, 100, 0)
     this.jet.group.rotation.set(0, 0, 0)
     this.velocity.set(40, 0, 0)
-    this.lateralVelocity.set(0, 0)
+    this.verticalVelocity = 0
+    this.heading = 0
     this.throttle = 0.65
     this.score = Math.max(0, this.score - 200)
     for (const enemyBullet of this.enemyBullets) {
