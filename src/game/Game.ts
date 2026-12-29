@@ -58,6 +58,7 @@ export class Game {
     thrust: document.getElementById('thrust-bar')!,
     hp: document.getElementById('hp-bar')!,
     badges: document.getElementById('fx-badges')!,
+    radar: document.getElementById('radar') as HTMLCanvasElement,
     loader: document.getElementById('loader')!,
     overlay: document.getElementById('overlay')!,
   }
@@ -316,7 +317,7 @@ export class Game {
     }
 
     this.updateBullets(dt)
-    this.updateEnemies(dt)
+    this.updateEnemies(dt, forward)
     this.updateEnemyBullets(dt)
     this.particles.update(dt)
 
@@ -380,9 +381,9 @@ export class Game {
     }
   }
 
-  private updateEnemies(dt: number) {
+  private updateEnemies(dt: number, playerForward: THREE.Vector3) {
     for (const e of this.enemies) {
-      e.update(dt, this.jet.group.position)
+      e.update(dt, this.jet.group.position, playerForward)
       if (!e.alive) continue
       if (e.mesh.position.distanceTo(this.jet.group.position) < 4) {
         this.hp -= 30 * dt
@@ -448,6 +449,60 @@ export class Game {
     this.el.score.textContent = String(this.score)
     this.el.thrust.style.width = `${Math.round(this.throttle * 100)}%`
     this.el.hp.style.width = `${Math.round(clamp(this.hp, 0, 100))}%`
+    this.updateRadar()
+  }
+
+  private updateRadar() {
+    const canvas = this.el.radar
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    const size = canvas.width
+    const center = size / 2
+    const radius = center - 10
+    const range = 240
+    ctx.clearRect(0, 0, size, size)
+    ctx.fillStyle = 'rgba(7, 18, 30, 0.72)'
+    ctx.beginPath()
+    ctx.arc(center, center, radius + 5, 0, Math.PI * 2)
+    ctx.fill()
+
+    ctx.strokeStyle = 'rgba(126, 240, 255, 0.42)'
+    ctx.lineWidth = 1
+    for (const scale of [0.5, 1]) {
+      ctx.beginPath()
+      ctx.arc(center, center, radius * scale, 0, Math.PI * 2)
+      ctx.stroke()
+    }
+    ctx.beginPath()
+    ctx.moveTo(center - radius, center)
+    ctx.lineTo(center + radius, center)
+    ctx.moveTo(center, center - radius)
+    ctx.lineTo(center, center + radius)
+    ctx.stroke()
+
+    ctx.fillStyle = '#7ef0ff'
+    ctx.beginPath()
+    ctx.moveTo(center, center - 7)
+    ctx.lineTo(center - 5, center + 5)
+    ctx.lineTo(center + 5, center + 5)
+    ctx.closePath()
+    ctx.fill()
+
+    const localEnemy = new THREE.Vector3()
+    for (const enemy of this.enemies) {
+      if (!enemy.alive) continue
+      localEnemy.copy(enemy.mesh.position)
+      this.jet.group.worldToLocal(localEnemy)
+      const x = (localEnemy.z / range) * radius
+      const y = (-localEnemy.x / range) * radius
+      const distance = Math.hypot(x, y)
+      const scale = distance > radius - 5 ? (radius - 5) / distance : 1
+      ctx.fillStyle = '#ff5b50'
+      ctx.beginPath()
+      ctx.arc(center + x * scale, center + y * scale, 3.5, 0, Math.PI * 2)
+      ctx.fill()
+    }
   }
 
   private respawn() {

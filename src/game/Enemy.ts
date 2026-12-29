@@ -44,17 +44,18 @@ export class Enemy {
     this.mesh.scale.setScalar(1.65)
   }
 
-  update(dt: number, playerPos: THREE.Vector3) {
+  update(dt: number, playerPos: THREE.Vector3, playerForward: THREE.Vector3) {
     if (!this.alive) return
     this.t += dt
     this.fireCooldown -= dt
-    const toPlayer = playerPos.clone().sub(this.mesh.position)
+    const interceptPoint = playerPos.clone().addScaledVector(playerForward, 42)
+    const toPlayer = interceptPoint.sub(this.mesh.position)
     const dist = toPlayer.length()
     toPlayer.normalize()
 
-    // Orbit / engage AI
+    // Keep enemies in front of the player so they remain visible and attackable.
     const side = new THREE.Vector3().crossVectors(toPlayer, new THREE.Vector3(0, 1, 0)).normalize()
-    const desired = toPlayer.multiplyScalar(dist > 150 ? 105 : dist < 45 ? -45 : 75).add(side.multiplyScalar(24))
+    const desired = toPlayer.multiplyScalar(dist > 120 ? 105 : dist < 25 ? -25 : 70).add(side.multiplyScalar(12))
     desired.y += Math.sin(this.t * 0.7) * 8
     this.velocity.lerp(desired, 1 - Math.exp(-dt * 2))
     this.mesh.position.addScaledVector(this.velocity, dt)

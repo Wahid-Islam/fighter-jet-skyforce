@@ -122,6 +122,25 @@ body,
   margin-top: -0.5px;
 }
 
+#radar-wrap {
+  position: absolute;
+  top: max(76px, calc(env(safe-area-inset-top) + 64px));
+  right: 16px;
+  width: 136px;
+  color: var(--hud);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-align: center;
+  text-shadow: 0 1px 3px #000;
+}
+
+#radar {
+  display: block;
+  width: 136px;
+  height: 136px;
+  margin-top: 3px;
+}
+
 #hud-bottom {
   position: absolute;
   left: 16px;
@@ -396,6 +415,17 @@ body.touch .controls-hint .mob {
 
   #hud-bottom {
     bottom: max(170px, calc(env(safe-area-inset-bottom) + 150px));
+  }
+
+  #radar-wrap {
+    top: max(68px, calc(env(safe-area-inset-top) + 58px));
+    right: 10px;
+    width: 112px;
+  }
+
+  #radar {
+    width: 112px;
+    height: 112px;
   }
 }
 
