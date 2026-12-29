@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { createJetModel } from '../aircraft/JetDesigns'
 
 export class Enemy {
   readonly mesh: THREE.Group
@@ -10,38 +11,19 @@ export class Enemy {
 
   constructor(pos: THREE.Vector3) {
     this.mesh = new THREE.Group()
-    const body = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.4, 2.4, 4, 8),
-      new THREE.MeshStandardMaterial({
-        color: 0xc74738,
-        emissive: 0x3d0905,
-        metalness: 0.55,
-        roughness: 0.32,
-      }),
-    )
-    body.rotation.z = Math.PI / 2
-    body.castShadow = true
-    this.mesh.add(body)
-    const wing = new THREE.Mesh(
-      new THREE.BoxGeometry(1.2, 0.08, 2.4),
-      new THREE.MeshStandardMaterial({ color: 0x76251f, metalness: 0.45, roughness: 0.4 }),
-    )
-    wing.castShadow = true
-    this.mesh.add(wing)
-    const canopy = new THREE.Mesh(
-      new THREE.SphereGeometry(0.28, 12, 8),
-      new THREE.MeshStandardMaterial({
-        color: 0x74d9ff,
-        emissive: 0x12354a,
-        metalness: 0.25,
-        roughness: 0.16,
-      }),
-    )
-    canopy.scale.set(1.5, 0.7, 0.8)
-    canopy.position.set(0.7, 0.34, 0)
-    this.mesh.add(canopy)
+    const aircraft = createJetModel('kestrel')
+    aircraft.model.traverse((object) => {
+      if (!(object instanceof THREE.Mesh)) return
+      const materials = Array.isArray(object.material) ? object.material : [object.material]
+      for (const material of materials) {
+        if (material instanceof THREE.MeshStandardMaterial && material.map) {
+          material.color.set(0xd8332b)
+        }
+      }
+    })
+    this.mesh.add(aircraft.model)
     this.mesh.position.copy(pos)
-    this.mesh.scale.setScalar(1.65)
+    this.mesh.scale.setScalar(1.15)
   }
 
   update(
@@ -68,7 +50,7 @@ export class Enemy {
 
     const look = this.mesh.position.clone().add(this.velocity)
     this.mesh.lookAt(look)
-    this.mesh.rotateY(Math.PI / 2)
+    this.mesh.rotateY(-Math.PI / 2)
   }
 
   fireAt(
@@ -76,7 +58,7 @@ export class Enemy {
     playerVelocity: THREE.Vector3,
   ): { origin: THREE.Vector3; direction: THREE.Vector3 } | null {
     if (!this.alive || this.fireCooldown > 0) return null
-    const origin = this.mesh.localToWorld(new THREE.Vector3(2.4, 0, 0))
+    const origin = this.mesh.localToWorld(new THREE.Vector3(5, 0, 0))
     const toPlayer = playerPos.clone().sub(origin)
     if (toPlayer.lengthSq() > 150 * 150) return null
     this.fireCooldown = 6 + Math.random() * 3

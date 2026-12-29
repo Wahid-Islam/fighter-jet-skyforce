@@ -430,7 +430,10 @@ export class Game {
       if (!(object instanceof THREE.Mesh)) return
       object.geometry.dispose()
       const materials = Array.isArray(object.material) ? object.material : [object.material]
-      for (const material of materials) material.dispose()
+      for (const material of materials) {
+        if (material instanceof THREE.MeshStandardMaterial) material.map?.dispose()
+        material.dispose()
+      }
     })
   }
 

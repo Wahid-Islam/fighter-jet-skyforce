@@ -263,7 +263,7 @@ export function createJetModel(design: JetDesign): JetModel {
   const built = design === 'kestrel' ? createKestrel() : design === 'halberd' ? createHalberd() : createWraith()
   const engineParts: EngineParts[] = Array.isArray(built.engineParts) ? built.engineParts : [built.engineParts]
   const model = built.group
-  model.rotation.y = -Math.PI / 2
+  model.rotation.y = Math.PI / 2
   model.scale.setScalar(1.15)
   return {
     model,
