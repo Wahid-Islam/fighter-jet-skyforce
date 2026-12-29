@@ -8,8 +8,8 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="theme-color" content="#0a1628" />
     <title>SkyForce — Fighter Jet</title>
-    <script type="module" crossorigin src="/fighter-jet-skyforce/assets/index-B42z241X.js"></script>
-    <link rel="stylesheet" crossorigin href="/fighter-jet-skyforce/assets/index-BWPNIuVm.css">
+    <script type="module" crossorigin src="/fighter-jet-skyforce/assets/index-DVExIFUk.js"></script>
+    <link rel="stylesheet" crossorigin href="/fighter-jet-skyforce/assets/index-B361D45z.css">
   </head>
   <body>
     <div id="app">
@@ -66,10 +66,31 @@
           <p class="brand">SKYFORCE</p>
           <h1>Fighter Jet</h1>
           <p class="sub">Take down enemy jets · PBR aircraft · ocean spectrum · volumetric clouds · god rays</p>
+          <div id="jet-selector" aria-label="Choose your aircraft">
+            <button type="button" class="jet-choice selected" data-jet="interceptor" aria-pressed="true">
+              <img src="./assets/kenney/player-ship.png" alt="" />
+              <span class="jet-name">INTERCEPTOR</span>
+              <span class="jet-role">Balanced</span>
+            </button>
+            <button type="button" class="jet-choice" data-jet="stealth" aria-pressed="false">
+              <img src="./assets/kenney/player-ship.png" alt="" />
+              <span class="jet-name">PHANTOM</span>
+              <span class="jet-role">Stealth profile</span>
+            </button>
+            <button type="button" class="jet-choice" data-jet="strike" aria-pressed="false">
+              <img src="./assets/kenney/player-ship.png" alt="" />
+              <span class="jet-name">STRIKER</span>
+              <span class="jet-role">Wide wings</span>
+            </button>
+          </div>
           <button type="button" id="btn-start" class="cta">ENGAGE</button>
+          <p class="asset-credit">
+            CC0 assets: <a href="https://kenney.nl/assets/space-shooter-redux" target="_blank" rel="noreferrer">Kenney</a> ·
+            <a href="https://polyhaven.com/a/studio_small_09" target="_blank" rel="noreferrer">Poly Haven HDRI</a>
+          </p>
           <p class="controls-hint">
-            <span class="desk">WASD / Arrows · Space fire · Shift boost · Ctrl brake · Mouse look</span>
-            <span class="mob">Stick: push up to climb · FIRE / BOOST / BRAKE</span>
+            <span class="desk">W/S pitch · A/D roll · Space fire · Shift boost · Mouse look</span>
+            <span class="mob">Drag anywhere to steer · push up to climb · FIRE / BOOST / BRAKE</span>
           </p>
         </div>
       </div>
