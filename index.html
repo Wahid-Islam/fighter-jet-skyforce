@@ -8,8 +8,8 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="theme-color" content="#0a1628" />
     <title>SkyForce — Fighter Jet</title>
-    <script type="module" crossorigin src="/fighter-jet-skyforce/assets/index-DsBBj0oJ.js"></script>
-    <link rel="stylesheet" crossorigin href="/fighter-jet-skyforce/assets/index-Cfc1Tks2.css">
+    <script type="module" crossorigin src="/fighter-jet-skyforce/assets/index-CXYrfZwT.js"></script>
+    <link rel="stylesheet" crossorigin href="/fighter-jet-skyforce/assets/index-DYAv4Zdp.css">
   </head>
   <body>
     <div id="app">
@@ -30,10 +30,6 @@
           <div class="hud-panel" id="score-panel">
             <span class="label">SCORE</span>
             <span class="value" id="score-val">0</span>
-          </div>
-          <div class="hud-panel" id="hostile-panel">
-            <span class="label">HOSTILES</span>
-            <span class="value" id="hostile-val">6</span>
           </div>
         </div>
         <div id="crosshair"></div>
@@ -65,32 +61,11 @@
         <div class="overlay-card">
           <p class="brand">SKYFORCE</p>
           <h1>Fighter Jet</h1>
-          <p class="sub">Take down enemy jets · PBR aircraft · ocean spectrum · volumetric clouds · god rays</p>
-          <div id="jet-selector" aria-label="Choose your aircraft">
-            <button type="button" class="jet-choice selected" data-jet="interceptor" aria-pressed="true">
-              <img src="./assets/kenney/player-ship.png" alt="" />
-              <span class="jet-name">INTERCEPTOR</span>
-              <span class="jet-role">Balanced</span>
-            </button>
-            <button type="button" class="jet-choice" data-jet="stealth" aria-pressed="false">
-              <img src="./assets/kenney/player-ship.png" alt="" />
-              <span class="jet-name">PHANTOM</span>
-              <span class="jet-role">Stealth profile</span>
-            </button>
-            <button type="button" class="jet-choice" data-jet="strike" aria-pressed="false">
-              <img src="./assets/kenney/player-ship.png" alt="" />
-              <span class="jet-name">STRIKER</span>
-              <span class="jet-role">Wide wings</span>
-            </button>
-          </div>
+          <p class="sub">Coastal cities · river valleys · forests · cumulus skies</p>
           <button type="button" id="btn-start" class="cta">ENGAGE</button>
-          <p class="asset-credit">
-            CC0 assets: <a href="https://kenney.nl/assets/space-shooter-redux" target="_blank" rel="noreferrer">Kenney</a> ·
-            <a href="https://polyhaven.com/a/studio_small_09" target="_blank" rel="noreferrer">Poly Haven HDRI</a>
-          </p>
           <p class="controls-hint">
-            <span class="desk">W/S pitch · A/D roll · Space fire · Shift boost · Mouse look</span>
-            <span class="mob">Drag anywhere to steer · push up to climb · FIRE / BOOST / BRAKE</span>
+            <span class="desk">WASD / Arrows · Space fire · Shift boost · Ctrl brake · Mouse look</span>
+            <span class="mob">Virtual stick · FIRE / BOOST / BRAKE</span>
           </p>
         </div>
       </div>
@@ -100,12 +75,6 @@
           <div class="spinner"></div>
           <p>Initializing flight systems…</p>
         </div>
-      </div>
-
-      <div id="orientation-prompt" role="status" aria-live="polite">
-        <span class="phone-icon" aria-hidden="true"></span>
-        <strong>ROTATE TO LANDSCAPE</strong>
-        <span>Turn your phone sideways to start SkyForce.</span>
       </div>
     </div>
   </body>

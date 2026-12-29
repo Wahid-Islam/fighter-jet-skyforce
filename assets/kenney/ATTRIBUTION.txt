@@ -1,5 +1,0 @@
-Kenney Space Shooter (Remastered) — CC0
-https://www.kenney.nl/assets/space-shooter-redux
-https://creativecommons.org/publicdomain/zero/1.0/
-
-player-ship.png — playerShip1_blue.png
