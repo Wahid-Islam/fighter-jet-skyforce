@@ -372,9 +372,9 @@ export class Game {
       new THREE.MeshBasicMaterial({ color: 0xffee88 }),
     )
     mesh.position.copy(this.jet.group.position).add(forward.clone().multiplyScalar(4))
-    const vel = forward.clone().multiplyScalar(320).add(this.velocity)
+    const vel = forward.clone().multiplyScalar(360).add(this.velocity)
     this.scene.add(mesh)
-    this.bullets.push({ mesh, vel, life: 1.4 })
+    this.bullets.push({ mesh, vel, life: 1.8 })
   }
 
   private updateBullets(dt: number) {
@@ -385,7 +385,7 @@ export class Game {
       let hit = false
       for (const e of this.enemies) {
         if (!e.alive) continue
-        if (b.mesh.position.distanceTo(e.mesh.position) < 3.5) {
+        if (b.mesh.position.distanceTo(e.mesh.position) < 5.5) {
           if (e.hit(24)) {
             this.score += 100
             this.particles.explode(e.mesh.position, 1.2)
@@ -407,10 +407,10 @@ export class Game {
 
   private updateEnemies(dt: number, playerForward: THREE.Vector3) {
     for (const e of this.enemies) {
-      e.update(dt, this.jet.group.position, playerForward)
+      e.update(dt, this.jet.group.position, playerForward, this.velocity)
       if (!e.alive) continue
       if (e.mesh.position.distanceTo(this.jet.group.position) < 4) {
-        this.hp -= 8 * dt
+        this.hp -= 4 * dt
       }
       const shot = e.fireAt(this.jet.group.position, this.velocity)
       if (shot) this.spawnEnemyBullet(shot.origin, shot.direction)
@@ -443,7 +443,7 @@ export class Game {
     this.scene.add(mesh)
     this.enemyBullets.push({
       mesh,
-      vel: direction.multiplyScalar(125),
+      vel: direction.multiplyScalar(110),
       life: 1.2,
     })
   }
@@ -454,7 +454,7 @@ export class Game {
       bullet.life -= dt
       bullet.mesh.position.addScaledVector(bullet.vel, dt)
       if (bullet.mesh.position.distanceTo(this.jet.group.position) < 3.2) {
-        this.hp -= 6
+        this.hp -= 4
         this.particles.explode(bullet.mesh.position, 0.35)
         bullet.life = 0
       }

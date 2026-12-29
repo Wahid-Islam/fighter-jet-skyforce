@@ -2,11 +2,11 @@ import * as THREE from 'three'
 
 export class Enemy {
   readonly mesh: THREE.Group
-  hp = 40
+  hp = 24
   alive = true
   velocity = new THREE.Vector3()
   private t = Math.random() * 100
-  private fireCooldown = 2.5 + Math.random() * 2
+  private fireCooldown = 5 + Math.random() * 3
 
   constructor(pos: THREE.Vector3) {
     this.mesh = new THREE.Group()
@@ -44,7 +44,12 @@ export class Enemy {
     this.mesh.scale.setScalar(1.65)
   }
 
-  update(dt: number, playerPos: THREE.Vector3, playerForward: THREE.Vector3) {
+  update(
+    dt: number,
+    playerPos: THREE.Vector3,
+    playerForward: THREE.Vector3,
+    playerVelocity: THREE.Vector3,
+  ) {
     if (!this.alive) return
     this.t += dt
     this.fireCooldown -= dt
@@ -55,7 +60,8 @@ export class Enemy {
 
     // Hold a visible engagement distance instead of diving into the player.
     const side = new THREE.Vector3().crossVectors(toPlayer, new THREE.Vector3(0, 1, 0)).normalize()
-    const desired = toPlayer.multiplyScalar(dist > 150 ? 72 : dist < 65 ? -24 : 30).add(side.multiplyScalar(18))
+    const correction = THREE.MathUtils.clamp((dist - 42) * 0.45, -24, 38)
+    const desired = playerVelocity.clone().addScaledVector(toPlayer, correction).add(side.multiplyScalar(7))
     desired.y += Math.sin(this.t * 0.7) * 8
     this.velocity.lerp(desired, 1 - Math.exp(-dt * 2))
     this.mesh.position.addScaledVector(this.velocity, dt)
@@ -73,7 +79,7 @@ export class Enemy {
     const origin = this.mesh.localToWorld(new THREE.Vector3(2.4, 0, 0))
     const toPlayer = playerPos.clone().sub(origin)
     if (toPlayer.lengthSq() > 150 * 150) return null
-    this.fireCooldown = 4.5 + Math.random() * 2
+    this.fireCooldown = 6 + Math.random() * 3
     const travelTime = Math.min(toPlayer.length() / 125, 1.1)
     const aimPoint = playerPos.clone().addScaledVector(playerVelocity, travelTime)
     return { origin, direction: aimPoint.sub(origin).normalize() }
