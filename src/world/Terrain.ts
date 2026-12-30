@@ -1,6 +1,13 @@
 import * as THREE from 'three'
 import { ridgedFbm2, fbm2 } from '../utils/noise'
 
+export function riverCenterZ(x: number): number {
+  const natural = -600 + Math.sin(x * 0.002) * 195 + Math.sin(x * 0.0043333333) * 114
+  // The river bends around the main city instead of cutting through its blocks.
+  const cityClearance = -860 * Math.exp(-Math.pow((x - 180) / 760, 2))
+  return natural + cityClearance
+}
+
 export class Terrain {
   readonly mesh: THREE.Mesh
   readonly size: number
@@ -72,8 +79,38 @@ export class Terrain {
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
     geo.computeVertexNormals()
 
+    // Small seamless procedural PBR maps add fine soil grain and surface relief.
+    const texSize = 96
+    const roughData = new Uint8Array(texSize * texSize * 4)
+    const normalData = new Uint8Array(texSize * texSize * 4)
+    for (let y = 0; y < texSize; y++) {
+      for (let x = 0; x < texSize; x++) {
+        const i = (y * texSize + x) * 4
+        const n = fbm2(x * 0.12 + 3.7, y * 0.12 - 8.1, 3)
+        roughData[i] = roughData[i + 1] = roughData[i + 2] = 176 + Math.round(n * 65)
+        roughData[i + 3] = 255
+        const nx = fbm2(x * 0.16 + 11, y * 0.16, 2) - 0.5
+        const ny = fbm2(x * 0.16, y * 0.16 + 17, 2) - 0.5
+        normalData[i] = 128 + Math.round(nx * 46)
+        normalData[i + 1] = 128 + Math.round(ny * 46)
+        normalData[i + 2] = 248
+        normalData[i + 3] = 255
+      }
+    }
+    const roughMap = new THREE.DataTexture(roughData, texSize, texSize, THREE.RGBAFormat)
+    roughMap.wrapS = roughMap.wrapT = THREE.RepeatWrapping
+    roughMap.repeat.set(36, 36)
+    roughMap.needsUpdate = true
+    const normalMap = new THREE.DataTexture(normalData, texSize, texSize, THREE.RGBAFormat)
+    normalMap.wrapS = normalMap.wrapT = THREE.RepeatWrapping
+    normalMap.repeat.set(36, 36)
+    normalMap.needsUpdate = true
+
     const mat = new THREE.MeshStandardMaterial({
       vertexColors: true,
+      roughnessMap: roughMap,
+      normalMap,
+      normalScale: new THREE.Vector2(0.28, 0.28),
       metalness: 0.0,
       roughness: 1.0,
       flatShading: false,
@@ -88,7 +125,7 @@ export class Terrain {
 
   sampleHeight(x: number, z: number): number {
     let height = this.rawHeight(x, z)
-    const riverZ = -600 + Math.sin(x * 0.002) * 195 + Math.sin(x * 0.0043333333) * 114
+    const riverZ = riverCenterZ(x)
     const channel = 1 - THREE.MathUtils.smoothstep(Math.abs(z - riverZ), 24, 84)
     height -= channel * 5
 
