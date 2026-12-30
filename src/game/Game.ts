@@ -192,7 +192,7 @@ export class Game {
     const cityCenter = new THREE.Vector3(180, 0, 120)
     this.scene.add(new City(this.terrain, cityCenter).group)
 
-    const foliageCount = this.mobile ? 7650 : 16200
+    const foliageCount = this.mobile ? 15300 : 32400
     this.scene.add(new Foliage(this.terrain, foliageCount, cityCenter).group)
 
     this.clouds = new Clouds(this.mobile ? 0.25 : 0.45)
