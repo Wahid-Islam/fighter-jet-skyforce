@@ -14,4 +14,8 @@ document.addEventListener(
   { passive: false },
 )
 
+if (window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone) {
+  document.documentElement.classList.add('standalone')
+}
+
 new Game(canvas)
