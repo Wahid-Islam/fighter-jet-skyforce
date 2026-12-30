@@ -45,11 +45,11 @@ export class Foliage {
     let broadleafCount = 0
     let attempts = 0
     const groves = [
-      [-390, -140],
-      [-350, 260],
-      [-30, -360],
-      [10, 360],
-      [430, -260],
+      [-1170, -420],
+      [-1050, 780],
+      [-90, -1080],
+      [30, 1080],
+      [1290, -780],
     ]
 
     while (placed < count && attempts < count * 8) {
@@ -57,8 +57,8 @@ export class Foliage {
       const x = (hash2(attempts * 0.17, placed * 0.31) - 0.5) * terrain.size * 0.85
       const z = (hash2(placed * 0.23, attempts * 0.11) - 0.5) * terrain.size * 0.85
       // Concentrate woodland into groves and leave a buffer around the city.
-      if (x > 150) continue
-      if (Math.hypot(x - cityCenter.x, z - cityCenter.z) < 165) continue
+      if (x > 450) continue
+      if (Math.hypot(x - cityCenter.x, z - cityCenter.z) < 495) continue
 
       const h = terrain.getHeight(x, z)
       if (h < 2 || h > 55) continue
@@ -115,7 +115,7 @@ export class Foliage {
     for (let i = 0; i < scrubCount * 4 && s < scrubCount; i++) {
       const x = (hash2(i * 1.9, 7.2) - 0.5) * terrain.size * 0.8
       const z = (hash2(3.3, i * 2.1) - 0.5) * terrain.size * 0.8
-      if (x > 140) continue
+      if (x > 420) continue
       if (Math.hypot(x - cityCenter.x, z - cityCenter.z) < 165) continue
       const h = terrain.getHeight(x, z)
       if (h < 1 || h > 35) continue
