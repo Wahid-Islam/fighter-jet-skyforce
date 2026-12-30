@@ -28,9 +28,16 @@ export class CityRoads {
         const p = curve.getPoint(t)
         const tangent = curve.getTangent(t).normalize()
         const side = new THREE.Vector3(-tangent.z, 0, tangent.x)
-        const y = terrain.getHeight(p.x, p.z) + yOffset
-        positions.push(p.x + side.x * width * 0.5, y, p.z + side.z * width * 0.5)
-        positions.push(p.x - side.x * width * 0.5, y, p.z - side.z * width * 0.5)
+        // Sample both road edges independently so the ribbon follows cross-slope
+        // instead of being buried by the uphill side of a mountain.
+        const leftX = p.x + side.x * width * 0.5
+        const leftZ = p.z + side.z * width * 0.5
+        const rightX = p.x - side.x * width * 0.5
+        const rightZ = p.z - side.z * width * 0.5
+        const leftY = terrain.getHeight(leftX, leftZ) + yOffset
+        const rightY = terrain.getHeight(rightX, rightZ) + yOffset
+        positions.push(leftX, leftY, leftZ)
+        positions.push(rightX, rightY, rightZ)
         if (i < segments) {
           const a = i * 2
           indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3)
@@ -62,8 +69,8 @@ export class CityRoads {
         new THREE.Vector3(to.x, 0, to.z),
       ]
       const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal')
-      addStrip(curve, 27, shoulder, 0.34)
-      addStrip(curve, 19, asphalt, 0.52)
+      addStrip(curve, 31, shoulder, 1.15)
+      addStrip(curve, 21, asphalt, 1.42)
       // Broken center markings follow the same curved spline.
       const dashCount = mobile ? 34 : 60
       for (let i = 0; i < dashCount; i++) {
@@ -71,7 +78,7 @@ export class CityRoads {
         const p = curve.getPoint(t)
         const tangent = curve.getTangent(t)
         const dash = new THREE.Mesh(new THREE.BoxGeometry(8, 0.055, 0.28), line)
-        dash.position.set(p.x, terrain.getHeight(p.x, p.z) + 0.58, p.z)
+        dash.position.set(p.x, terrain.getHeight(p.x, p.z) + 1.5, p.z)
         dash.rotation.y = -Math.atan2(tangent.z, tangent.x)
         this.group.add(dash)
       }
