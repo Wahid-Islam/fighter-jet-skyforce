@@ -75,7 +75,7 @@ export class Game {
       powerPreference: 'high-performance',
       alpha: false,
     })
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.mobile ? 1.1 : 1.5))
     this.renderer.setSize(window.innerWidth, window.innerHeight)
     this.renderer.shadowMap.enabled = !this.mobile
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
@@ -136,11 +136,42 @@ export class Game {
       })
     }
 
+    const enterFullscreen = async () => {
+      const app = document.getElementById('app')
+      try {
+        if (!document.fullscreenElement && app?.requestFullscreen) {
+          await app.requestFullscreen({ navigationUI: 'hide' })
+        }
+        const orientation = screen.orientation as ScreenOrientation & { lock?: (value: string) => Promise<void> }
+        if (document.fullscreenElement && orientation.lock) {
+          try { await orientation.lock('landscape') } catch { /* Browser may not allow orientation lock. */ }
+        }
+      } catch {
+        // iOS Safari uses Home Screen standalone mode instead of element fullscreen.
+      }
+      this.updateFullscreenButton()
+    }
+
+    document.getElementById('btn-fullscreen')?.addEventListener('click', async () => {
+      if (document.fullscreenElement) await document.exitFullscreen?.()
+      else await enterFullscreen()
+      this.updateFullscreenButton()
+    })
+    document.addEventListener('fullscreenchange', () => this.updateFullscreenButton())
+
     document.getElementById('btn-start')?.addEventListener('click', () => {
+      void enterFullscreen()
       this.el.overlay.classList.add('hidden')
       this.running = true
       this.clock.start()
     })
+  }
+
+  private updateFullscreenButton() {
+    const button = document.getElementById('btn-fullscreen')
+    if (!button) return
+    button.textContent = document.fullscreenElement ? '⛶ EXIT' : '⛶ FULL'
+    button.setAttribute('aria-label', document.fullscreenElement ? 'Exit fullscreen' : 'Enter fullscreen')
   }
 
   private buildWorld() {
@@ -177,7 +208,7 @@ export class Game {
     this.scene.environment = envTex
     pmrem.dispose()
 
-    const segs = this.mobile ? 576 : 864
+    const segs = this.mobile ? 448 : 864
     const cityCenters = [
       new THREE.Vector3(180, 0, 120),
       new THREE.Vector3(-3600, 0, -3600),
@@ -217,13 +248,13 @@ export class Game {
     })
     const cityCenter = cityCenters[0]
 
-    const foliageCount = this.mobile ? 15300 : 32400
+    const foliageCount = this.mobile ? 9000 : 32400
     this.scene.add(new Foliage(this.terrain, foliageCount, cityCenter).group)
 
     this.clouds = new Clouds(this.mobile ? 0.25 : 0.45)
     this.scene.add(this.clouds.mesh)
 
-    this.particles = new ParticleSystem(this.mobile ? 450 : 900)
+    this.particles = new ParticleSystem(this.mobile ? 240 : 900)
     this.scene.add(this.particles.points)
 
     this.vapor = new VaporTrails()
