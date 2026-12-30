@@ -7,6 +7,8 @@ export class Enemy {
   alive = true
   velocity = new THREE.Vector3()
   private t = Math.random() * 100
+  private orbitPhase = Math.random() * Math.PI * 2
+  private orbitRadius = 420 + Math.random() * 260
   private fireCooldown = 5 + Math.random() * 3
 
   constructor(pos: THREE.Vector3) {
@@ -58,20 +60,21 @@ diffuseColor.rgb *= redCamo;`,
     if (!this.alive) return
     this.t += dt
     this.fireCooldown -= dt
-    // Actively pursue from wherever the enemy spawned instead of matching the
-    // player's velocity and settling into a fixed position ahead of the jet.
-    const interceptPoint = playerPos.clone().addScaledVector(playerVelocity, 1.25)
-    const toPlayer = interceptPoint.sub(this.mesh.position)
-    const dist = toPlayer.length()
-    toPlayer.normalize()
+    // Keep each enemy on its own moving orbit around the player.
+    // Different phases/radii prevent the squad from collapsing into one point.
+    const forward = playerForward.clone().normalize()
+    const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize()
+    if (right.lengthSq() < 0.01) right.set(0, 0, 1)
+    const angle = this.orbitPhase + this.t * 0.16
+    const radial = forward.clone().multiplyScalar(Math.cos(angle))
+      .addScaledVector(right, Math.sin(angle))
+    const target = playerPos.clone().addScaledVector(radial, this.orbitRadius)
+    target.y += Math.sin(angle * 0.7 + this.t * 0.3) * 115
+    const toTarget = target.sub(this.mesh.position)
+    const dist = toTarget.length()
+    const desired = toTarget.normalize().multiplyScalar(dist > 150 ? 105 : 72)
+      .addScaledVector(right, Math.sin(this.t * 0.9 + this.orbitPhase) * 20)
 
-    // Weave while closing in, then bank around for another attack pass.
-    const side = new THREE.Vector3().crossVectors(toPlayer, new THREE.Vector3(0, 1, 0)).normalize()
-    if (side.lengthSq() < 0.01) side.set(0, 0, 1)
-    const weave = Math.sin(this.t * 0.85 + this.t * 0.17) * 24
-    const desired = toPlayer.multiplyScalar(dist > 170 ? 112 : 78)
-      .addScaledVector(side, weave)
-    desired.y += Math.sin(this.t * 0.62) * 17
     this.velocity.lerp(desired, 1 - Math.exp(-dt * 1.35))
     this.mesh.position.addScaledVector(this.velocity, dt)
 
@@ -89,9 +92,8 @@ diffuseColor.rgb *= redCamo;`,
     const toPlayer = playerPos.clone().sub(origin)
     if (toPlayer.lengthSq() > 150 * 150) return null
     this.fireCooldown = 6 + Math.random() * 3
-    const travelTime = Math.min(toPlayer.length() / 125, 1.1)
-    const aimPoint = playerPos.clone().addScaledVector(playerVelocity, travelTime)
-    return { origin, direction: aimPoint.sub(origin).normalize() }
+    // Fire a fixed, non-leading shot. Players can evade by changing course.
+    return { origin, direction: toPlayer.normalize() }
   }
 
   hit(dmg: number): boolean {
