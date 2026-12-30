@@ -466,17 +466,13 @@ export class Game {
     for (let i = this.missiles.length - 1; i >= 0; i--) {
       const missile = this.missiles[i]
       missile.life -= dt
-      const target = this.enemies.filter((enemy) => enemy.alive)
-        .sort((a, b) => a.mesh.position.distanceToSquared(missile.mesh.position) - b.mesh.position.distanceToSquared(missile.mesh.position))[0]
-      if (target) {
-        const desired = target.mesh.position.clone().sub(missile.mesh.position).normalize().multiplyScalar(205)
-        missile.vel.lerp(desired, 1 - Math.exp(-dt * 2.8))
-      }
+      // Unguided missile: preserve its launch direction and travel straight.
       missile.mesh.position.addScaledVector(missile.vel, dt)
       missile.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), missile.vel.clone().normalize())
       let remove = missile.life <= 0
-      if (target && missile.mesh.position.distanceTo(target.mesh.position) < 6) {
-        if (target.hit(60)) {
+      const target = this.enemies.find((enemy) => enemy.alive && missile.mesh.position.distanceTo(enemy.mesh.position) < 6)
+      if (target) {
+        if (target.hit(30)) {
           this.score += 100
           this.particles.explode(target.mesh.position, 1.8)
         } else {
@@ -514,7 +510,7 @@ export class Game {
       for (const e of this.enemies) {
         if (!e.alive) continue
         if (b.mesh.position.distanceTo(e.mesh.position) < 5.5) {
-          if (e.hit(24)) {
+          if (e.hit(12)) {
             this.score += 100
             this.particles.explode(e.mesh.position, 1.2)
           } else {
@@ -589,7 +585,7 @@ export class Game {
       bullet.mesh.position.addScaledVector(bullet.vel, dt)
       bullet.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), bullet.vel.clone().normalize())
       if (bullet.mesh.position.distanceTo(this.jet.group.position) < 4.2) {
-        this.hp -= 22
+        this.hp -= 8
         this.particles.explode(bullet.mesh.position, 0.8)
         bullet.life = 0
       }
