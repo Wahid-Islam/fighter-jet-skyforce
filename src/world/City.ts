@@ -60,7 +60,7 @@ export class City {
     this.group.add(horizontalRoads, verticalRoads)
 
     const dashGeometry = new THREE.BoxGeometry(3, 0.035, 0.16)
-    const dashCapacity = roadCount * (gridRadius * 4 + 2)
+    const dashCapacity = roadCount * (gridRadius * 8 + 2)
     const dashes = new THREE.InstancedMesh(
       dashGeometry,
       new THREE.MeshBasicMaterial({ color: 0xd8d2b8 }),
