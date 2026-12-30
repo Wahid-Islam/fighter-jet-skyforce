@@ -149,7 +149,7 @@ export class City {
       const dx = road.x - x
       const dz = road.z - z
       const distance = Math.hypot(dx, dz)
-      if (distance < 0.01 || distance > 58) return
+      if (distance < 0.01 || distance > 92) return
       const ux = dx / distance
       const uz = dz / distance
       const halfExtent = Math.abs(ux) * width * 0.5 + Math.abs(uz) * depth * 0.5
