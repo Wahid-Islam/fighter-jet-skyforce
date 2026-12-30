@@ -17,7 +17,7 @@ export class City {
 
   private build() {
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(430, 430),
+      new THREE.PlaneGeometry(1290, 1290),
       new THREE.MeshStandardMaterial({ color: 0x64705c, roughness: 0.96 }),
     )
     ground.rotation.x = -Math.PI / 2
@@ -30,14 +30,14 @@ export class City {
       metalness: 0.04,
       roughness: 0.94,
     })
-    for (let i = -8; i <= 8; i++) {
-      const horizontal = new THREE.Mesh(new THREE.PlaneGeometry(430, 9), roadMat)
+    for (let i = -24; i <= 24; i++) {
+      const horizontal = new THREE.Mesh(new THREE.PlaneGeometry(1290, 9), roadMat)
       horizontal.rotation.x = -Math.PI / 2
       horizontal.position.set(0, 0.02, i * 24)
       horizontal.receiveShadow = true
       this.group.add(horizontal)
 
-      const vertical = new THREE.Mesh(new THREE.PlaneGeometry(9, 430), roadMat)
+      const vertical = new THREE.Mesh(new THREE.PlaneGeometry(9, 1290), roadMat)
       vertical.rotation.x = -Math.PI / 2
       vertical.position.set(i * 24, 0.02, 0)
       vertical.receiveShadow = true
@@ -48,12 +48,12 @@ export class City {
     const dashes = new THREE.InstancedMesh(
       dashGeometry,
       new THREE.MeshBasicMaterial({ color: 0xd8d2b8 }),
-      1200,
+      10000,
     )
     const dummy = new THREE.Object3D()
     let dashIndex = 0
-    for (let road = -4; road <= 8; road++) {
-      for (let step = -16; step <= 16; step++) {
+    for (let road = -24; road <= 24; road++) {
+      for (let step = -48; step <= 48; step++) {
         dummy.position.set(step * 12, 0.08, road * 24)
         dummy.rotation.set(0, 0, 0)
         dummy.updateMatrix()
@@ -69,7 +69,7 @@ export class City {
     dashes.instanceMatrix.needsUpdate = true
     this.group.add(dashes)
 
-    const blockCount = 780
+    const blockCount = 2340
     const buildingGeometries = [
       new THREE.BoxGeometry(1, 1, 1),
       new THREE.CylinderGeometry(0.5, 0.5, 1, 10),
@@ -118,8 +118,8 @@ export class City {
     let windowIndex = 0
     let roofIndex = 0
 
-    for (let gx = -8; gx <= 8; gx++) {
-      for (let gz = -8; gz <= 8; gz++) {
+    for (let gx = -24; gx <= 24; gx++) {
+      for (let gz = -24; gz <= 24; gz++) {
         if (Math.abs(gx) < 1 && Math.abs(gz) < 1) continue
         const seed = hash2(gx + 20, gz + 40)
         if (seed < 0.08) continue
