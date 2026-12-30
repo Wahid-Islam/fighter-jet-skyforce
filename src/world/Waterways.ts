@@ -38,8 +38,9 @@ export class Waterways {
       })
       mirror.rotation.set(-Math.PI / 2, 0, -tangent)
       mirror.position.set(x, terrain.getHeight(x, z) + 1.62, z)
-      mirror.material.transparent = true
-      mirror.material.opacity = 0.3
+      const mirrorMaterial = Array.isArray(mirror.material) ? mirror.material[0] : mirror.material
+      mirrorMaterial.transparent = true
+      mirrorMaterial.opacity = 0.3
       mirror.renderOrder = 3
       this.group.add(mirror)
     }
