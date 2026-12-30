@@ -35,63 +35,65 @@ export class City {
     ground.receiveShadow = true
     this.group.add(ground)
 
-    const roadMat = new THREE.MeshStandardMaterial({
-      color: 0x343b40,
-      metalness: 0.04,
-      roughness: 0.94,
-    })
-    const roadCount = gridRadius * 2 + 1
-    const horizontalRoads = new THREE.InstancedMesh(
-      new THREE.PlaneGeometry(1290, 9).rotateX(-Math.PI / 2),
-      roadMat,
-      roadCount,
-    )
-    const verticalRoads = new THREE.InstancedMesh(
-      new THREE.PlaneGeometry(9, 1290).rotateX(-Math.PI / 2),
-      roadMat,
-      roadCount,
-    )
-    const dummy = new THREE.Object3D()
-    for (let i = -gridRadius; i <= gridRadius; i++) {
-      dummy.position.set(0, 0.02, i * 24)
-      dummy.updateMatrix()
-      horizontalRoads.setMatrixAt(i + gridRadius, dummy.matrix)
-      dummy.position.set(i * 24, 0.02, 0)
-      dummy.updateMatrix()
-      verticalRoads.setMatrixAt(i + gridRadius, dummy.matrix)
-    }
-    horizontalRoads.instanceMatrix.needsUpdate = true
-    verticalRoads.instanceMatrix.needsUpdate = true
-    horizontalRoads.receiveShadow = true
-    verticalRoads.receiveShadow = true
-    this.group.add(horizontalRoads, verticalRoads)
-
-    const dashGeometry = new THREE.BoxGeometry(3, 0.035, 0.16)
-    const dashCapacity = roadCount * (gridRadius * 8 + 2)
-    const dashes = new THREE.InstancedMesh(
-      dashGeometry,
-      new THREE.MeshBasicMaterial({ color: 0xd8d2b8 }),
-      dashCapacity,
-    )
-    let dashIndex = 0
-    for (let road = -gridRadius; road <= gridRadius; road++) {
-      for (let step = -gridRadius * 2; step <= gridRadius * 2; step++) {
-        dummy.position.set(step * 12, 0.08, road * 24)
-        dummy.rotation.set(0, 0, 0)
-        dummy.updateMatrix()
-        dashes.setMatrixAt(dashIndex++, dummy.matrix)
-
-        dummy.position.set(road * 24, 0.08, step * 12)
-        dummy.rotation.y = Math.PI / 2
-        dummy.updateMatrix()
-        dashes.setMatrixAt(dashIndex++, dummy.matrix)
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x343b40, metalness: 0.02, roughness: 0.96 })
+    const shoulderMat = new THREE.MeshStandardMaterial({ color: 0x77766c, roughness: 1 })
+    const addRoad = (points: THREE.Vector3[], width: number, material: THREE.Material) => {
+      const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal')
+      const segments = Math.max(36, points.length * 18)
+      const positions: number[] = []
+      const indices: number[] = []
+      for (let i = 0; i <= segments; i++) {
+        const t = i / segments
+        const p = curve.getPoint(t)
+        const tangent = curve.getTangent(t).normalize()
+        const side = new THREE.Vector3(-tangent.z, 0, tangent.x)
+        positions.push(p.x + side.x * width * 0.5, 0.035, p.z + side.z * width * 0.5)
+        positions.push(p.x - side.x * width * 0.5, 0.035, p.z - side.z * width * 0.5)
+        if (i < segments) {
+          const a = i * 2
+          indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2)
+        }
       }
+      const geometry = new THREE.BufferGeometry()
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+      geometry.setIndex(indices)
+      geometry.computeVertexNormals()
+      const mesh = new THREE.Mesh(geometry, material)
+      mesh.receiveShadow = true
+      this.group.add(mesh)
     }
-    dashes.count = dashIndex
-    dashes.instanceMatrix.needsUpdate = true
-    this.group.add(dashes)
 
-    const blockCount = roadCount * roadCount
+    // A few winding arterial roads form the city's backbone; local streets branch
+    // off them and join a loose perimeter loop instead of a rigid square grid.
+    const edge = gridRadius * 24 - 18
+    const arterialPaths = [
+      [new THREE.Vector3(-edge, 0, -edge * 0.18), new THREE.Vector3(-edge * 0.55, 0, -edge * 0.12), new THREE.Vector3(-edge * 0.12, 0, 8), new THREE.Vector3(edge * 0.38, 0, edge * 0.08), new THREE.Vector3(edge, 0, edge * 0.22)],
+      [new THREE.Vector3(-edge * 0.18, 0, -edge), new THREE.Vector3(-edge * 0.12, 0, -edge * 0.52), new THREE.Vector3(12, 0, -edge * 0.08), new THREE.Vector3(edge * 0.1, 0, edge * 0.42), new THREE.Vector3(edge * 0.2, 0, edge)],
+      [new THREE.Vector3(-edge, 0, edge * 0.52), new THREE.Vector3(-edge * 0.42, 0, edge * 0.32), new THREE.Vector3(0, 0, edge * 0.46), new THREE.Vector3(edge * 0.48, 0, edge * 0.34), new THREE.Vector3(edge, 0, edge * 0.5)],
+    ]
+    for (const path of arterialPaths) {
+      addRoad(path, 12, shoulderMat)
+      addRoad(path, 8.5, roadMat)
+    }
+
+    // Curved neighborhood streets branch off the main routes and reconnect.
+    const localPaths = [
+      [[-edge * 0.78, -edge * 0.58], [-edge * 0.55, -edge * 0.42], [-edge * 0.36, -edge * 0.24], [-edge * 0.12, -edge * 0.20]],
+      [[-edge * 0.62, edge * 0.12], [-edge * 0.42, edge * 0.02], [-edge * 0.20, edge * 0.16], [edge * 0.02, edge * 0.24]],
+      [[-edge * 0.48, edge * 0.72], [-edge * 0.28, edge * 0.58], [-edge * 0.08, edge * 0.68], [edge * 0.16, edge * 0.78]],
+      [[edge * 0.12, -edge * 0.78], [edge * 0.30, -edge * 0.58], [edge * 0.48, -edge * 0.48], [edge * 0.72, -edge * 0.42]],
+      [[edge * 0.18, -edge * 0.12], [edge * 0.36, -edge * 0.02], [edge * 0.52, edge * 0.12], [edge * 0.78, edge * 0.18]],
+      [[edge * 0.18, edge * 0.52], [edge * 0.36, edge * 0.44], [edge * 0.55, edge * 0.56], [edge * 0.78, edge * 0.72]],
+      [[-edge * 0.82, -edge * 0.02], [-edge * 0.62, -edge * 0.18], [-edge * 0.48, -edge * 0.34], [-edge * 0.30, -edge * 0.48]],
+      [[edge * 0.02, edge * 0.82], [-edge * 0.08, edge * 0.62], [edge * 0.04, edge * 0.42], [edge * 0.20, edge * 0.28]],
+    ]
+    for (const path of localPaths) {
+      const points = path.map(([x, z]) => new THREE.Vector3(x, 0, z))
+      addRoad(points, 6.5, shoulderMat)
+      addRoad(points, 4.2, roadMat)
+    }
+
+    const blockCount = (gridRadius * 2 + 1) * (gridRadius * 2 + 1)
     const buildingGeometries = [
       new THREE.BoxGeometry(1, 1, 1),
       new THREE.CylinderGeometry(0.5, 0.5, 1, 10),
