@@ -33,7 +33,7 @@ export class CityRoads {
         positions.push(p.x - side.x * width * 0.5, y, p.z - side.z * width * 0.5)
         if (i < segments) {
           const a = i * 2
-          indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2)
+          indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3)
         }
       }
       const geometry = new THREE.BufferGeometry()
