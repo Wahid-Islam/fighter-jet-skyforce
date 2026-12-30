@@ -77,7 +77,7 @@ export class City {
         : [new THREE.Vector3(fixed, 0, from), new THREE.Vector3(fixed + bend, 0, mid), new THREE.Vector3(fixed, 0, to)]
       const isArterial = Math.abs(fixed) < edge * 0.2
       if (isArterial) arterialPaths.push(points)
-      else localPaths.push(points.map(p => [p.x, p.z]))
+      else localPaths.push(points.map(p => [p.x, p.z] as [number, number]))
     }
     for (let row = 0; row < streetLines.length; row++) {
       const z = streetLines[row]
