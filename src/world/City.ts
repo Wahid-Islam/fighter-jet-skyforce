@@ -5,6 +5,7 @@ import type { Terrain } from './Terrain'
 /** Instanced daytime city blocks with varied massing, glazing, and rooftops. */
 export class City {
   readonly group = new THREE.Group()
+  private gridRadius = 24
 
   constructor(
     terrain: Terrain,
@@ -12,6 +13,7 @@ export class City {
     cityScale = 1,
     gridRadius = 24,
   ) {
+    this.gridRadius = gridRadius
     this.group.scale.setScalar(cityScale)
     this.group.position.set(center.x, terrain.getHeight(center.x, center.z), center.z)
     this.group.name = 'proceduralCity'
@@ -19,6 +21,7 @@ export class City {
   }
 
   private build() {
+    const gridRadius = this.gridRadius
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(1290, 1290),
       new THREE.MeshStandardMaterial({ color: 0x64705c, roughness: 0.96 }),
