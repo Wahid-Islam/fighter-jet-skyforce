@@ -178,8 +178,24 @@ export class Game {
     pmrem.dispose()
 
     const segs = this.mobile ? 576 : 864
+    const cityCenters = [
+      new THREE.Vector3(180, 0, 120),
+      new THREE.Vector3(-3600, 0, -3600),
+      new THREE.Vector3(-3600, 0, 0),
+      new THREE.Vector3(-3600, 0, 3600),
+      new THREE.Vector3(0, 0, -3900),
+      new THREE.Vector3(0, 0, 3900),
+      new THREE.Vector3(3600, 0, -3600),
+      new THREE.Vector3(3600, 0, 0),
+      new THREE.Vector3(3600, 0, 3600),
+    ]
     this.terrain = new Terrain(14400, segs, [
-      { x: 180, z: 120, radius: 990, transition: 330 },
+      ...cityCenters.map((center, index) => ({
+        x: center.x,
+        z: center.z,
+        radius: index === 0 ? 990 : 520,
+        transition: index === 0 ? 330 : 220,
+      })),
       { x: -540, z: -870, radius: 126, transition: 90, heightOffset: -7 },
       { x: 270, z: 990, radius: 162, transition: 102, heightOffset: -8 },
     ])
@@ -189,8 +205,17 @@ export class Game {
     this.scene.add(this.ocean.mesh)
 
     this.scene.add(new Waterways(this.terrain).group)
-    const cityCenter = new THREE.Vector3(180, 0, 120)
-    this.scene.add(new City(this.terrain, cityCenter).group)
+    cityCenters.forEach((center, index) => {
+      const isMainCity = index === 0
+      const city = new City(
+        this.terrain,
+        center,
+        isMainCity ? 1 : 0.68,
+        isMainCity ? 24 : 18,
+      )
+      this.scene.add(city.group)
+    })
+    const cityCenter = cityCenters[0]
 
     const foliageCount = this.mobile ? 15300 : 32400
     this.scene.add(new Foliage(this.terrain, foliageCount, cityCenter).group)
