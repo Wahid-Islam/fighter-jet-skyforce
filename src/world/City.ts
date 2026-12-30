@@ -160,6 +160,7 @@ export class City {
     ]
     const palette = palettes[this.citySeed % palettes.length]
     const used = [0, 0, 0]
+    const dummy = new THREE.Object3D()
     let windowIndex = 0
     let roofIndex = 0
     let detailIndex = 0
