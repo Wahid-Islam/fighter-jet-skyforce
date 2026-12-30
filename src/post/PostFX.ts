@@ -158,7 +158,7 @@ export class PostFX {
   ) {
     const w = window.innerWidth
     const h = window.innerHeight
-    const pixelRatio = Math.min(window.devicePixelRatio, 1.75)
+    const pixelRatio = renderer.getPixelRatio()
 
     this.depthTarget = new THREE.WebGLRenderTarget(w * pixelRatio, h * pixelRatio)
     this.depthTarget.depthTexture = new THREE.DepthTexture(w * pixelRatio, h * pixelRatio)
@@ -187,7 +187,7 @@ export class PostFX {
   }
 
   resize(w: number, h: number) {
-    const pr = Math.min(window.devicePixelRatio, 1.75)
+    const pr = this.renderer.getPixelRatio()
     this.composer.setSize(w, h)
     this.composer.setPixelRatio(pr)
     this.depthTarget.setSize(w * pr, h * pr)
