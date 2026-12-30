@@ -102,7 +102,7 @@ void main() {
   col += spec * vec3(1.0, 0.95, 0.85) * 1.4;
 
   // Soft distance haze
-  float fog = 1.0 - exp(-0.00035 * length(cameraPosition - vWorldPos));
+  float fog = 1.0 - exp(-0.0001167 * length(cameraPosition - vWorldPos));
   col = mix(col, vec3(0.55, 0.7, 0.85), fog * 0.55);
 
   gl_FragColor = vec4(col, 0.92);
@@ -114,8 +114,8 @@ export class Ocean {
   readonly material: THREE.ShaderMaterial
 
   constructor(lowDetail = false) {
-    const segments = lowDetail ? 72 : 120
-    const geo = new THREE.PlaneGeometry(1600, 1600, segments, segments)
+    const segments = lowDetail ? 216 : 360
+    const geo = new THREE.PlaneGeometry(4800, 4800, segments, segments)
     geo.rotateX(-Math.PI / 2)
     this.material = new THREE.ShaderMaterial({
       uniforms: {
@@ -130,7 +130,7 @@ export class Ocean {
       side: THREE.DoubleSide,
     })
     this.mesh = new THREE.Mesh(geo, this.material)
-    this.mesh.position.set(420, -2, 0)
+    this.mesh.position.set(1260, -2, 0)
     this.mesh.name = 'oceanSpectrum'
   }
 
