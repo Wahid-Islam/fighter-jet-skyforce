@@ -93,6 +93,65 @@ export class City {
       addRoad(points, 4.2, roadMat)
     }
 
+    // Keep building footprints clear of every street and create a connected
+    // driveway spur from each retained building lot to its nearest street.
+    const roadPaths: THREE.Vector3[][] = [
+      ...arterialPaths,
+      ...localPaths.map((path) => path.map(([x, z]) => new THREE.Vector3(x, 0, z))),
+    ]
+    const closestRoadPoint = (x: number, z: number) => {
+      let bestDistanceSq = Infinity
+      let bestX = 0
+      let bestZ = 0
+      let bestWidth = 4.2
+      for (let pathIndex = 0; pathIndex < roadPaths.length; pathIndex++) {
+        const path = roadPaths[pathIndex]
+        const width = pathIndex < arterialPaths.length ? 8.5 : 4.2
+        for (let i = 0; i < path.length - 1; i++) {
+          const a = path[i]
+          const b = path[i + 1]
+          const dx = b.x - a.x
+          const dz = b.z - a.z
+          const lengthSq = dx * dx + dz * dz
+          const t = THREE.MathUtils.clamp(((x - a.x) * dx + (z - a.z) * dz) / Math.max(lengthSq, 0.001), 0, 1)
+          const px = a.x + dx * t
+          const pz = a.z + dz * t
+          const distanceSq = (x - px) ** 2 + (z - pz) ** 2
+          if (distanceSq < bestDistanceSq) {
+            bestDistanceSq = distanceSq
+            bestX = px
+            bestZ = pz
+            bestWidth = width
+          }
+        }
+      }
+      return { x: bestX, z: bestZ, distance: Math.sqrt(bestDistanceSq), roadWidth: bestWidth }
+    }
+    const drivewayPositions: number[] = []
+    const drivewayIndices: number[] = []
+    const addDriveway = (x: number, z: number, width: number, depth: number) => {
+      const road = closestRoadPoint(x, z)
+      const dx = road.x - x
+      const dz = road.z - z
+      const distance = Math.hypot(dx, dz)
+      if (distance < 0.01) return
+      const ux = dx / distance
+      const uz = dz / distance
+      const halfExtent = Math.abs(ux) * width * 0.5 + Math.abs(uz) * depth * 0.5
+      const startX = x + ux * (halfExtent + 1.2)
+      const startZ = z + uz * (halfExtent + 1.2)
+      const sideX = -uz * 1.35
+      const sideZ = ux * 1.35
+      const base = drivewayPositions.length / 3
+      drivewayPositions.push(
+        startX + sideX, 0.16, startZ + sideZ,
+        startX - sideX, 0.16, startZ - sideZ,
+        road.x - sideX, 0.16, road.z - sideZ,
+        road.x + sideX, 0.16, road.z + sideZ,
+      )
+      drivewayIndices.push(base, base + 2, base + 1, base, base + 3, base + 2)
+    }
+
     const blockCount = (gridRadius * 2 + 1) * (gridRadius * 2 + 1)
     const buildingGeometries = [
       new THREE.BoxGeometry(1, 1, 1),
@@ -177,6 +236,11 @@ export class City {
         const z = gz * 24 + (cityHash(gx + 2, gz) - 0.5) * 9
         const width = 5.5 + cityHash(gx, gz) * 8
         const depth = 5.5 + cityHash(gz, gx) * 8
+        const nearestRoad = closestRoadPoint(x, z)
+        const roadClearance = nearestRoad.roadWidth * 0.5 + Math.max(width, depth) * 0.5 + 4.5
+        // Lots overlapping the road reserve remain open green verges / junction space.
+        if (nearestRoad.distance < roadClearance) continue
+        addDriveway(x, z, width, depth)
         const height = 8 + Math.pow(cityHash(gx * 3.1, gz * 2.7), 1.15 + (this.citySeed % 3) * 0.12) * (72 + (this.citySeed % 4) * 17)
         const type = Math.floor(cityHash(gx * 4.7, gz * 1.9) * buildingGeometries.length)
         const index = used[type]++
@@ -264,6 +328,15 @@ export class City {
     roofTanks.count = tankIndex
     roofTanks.instanceMatrix.needsUpdate = true
     this.group.add(windows, rooftopUnits, facadeDetails, roofTanks)
+    if (drivewayIndices.length) {
+      const drivewayGeometry = new THREE.BufferGeometry()
+      drivewayGeometry.setAttribute('position', new THREE.Float32BufferAttribute(drivewayPositions, 3))
+      drivewayGeometry.setIndex(drivewayIndices)
+      drivewayGeometry.computeVertexNormals()
+      const driveways = new THREE.Mesh(drivewayGeometry, roadMat)
+      driveways.receiveShadow = true
+      this.group.add(driveways)
+    }
 
     const pad = new THREE.Mesh(
       new THREE.CylinderGeometry(8, 8, 0.4, 24),
