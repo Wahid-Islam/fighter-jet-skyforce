@@ -4,6 +4,7 @@ import { Input } from '../controls/Input'
 import { Terrain } from '../world/Terrain'
 import { Ocean } from '../world/Ocean'
 import { City } from '../world/City'
+import { CityRoads } from '../world/CityRoads'
 import { Foliage } from '../world/Foliage'
 import { Waterways } from '../world/Waterways'
 import { Clouds } from '../world/Clouds'
@@ -247,6 +248,7 @@ export class Game {
       )
       this.scene.add(city.group)
     })
+    this.scene.add(new CityRoads(this.terrain, cityCenters, this.mobile).group)
     const cityCenter = cityCenters[0]
 
     const foliageCount = this.mobile ? 9000 : 32400
