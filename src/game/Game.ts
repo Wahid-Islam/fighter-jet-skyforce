@@ -178,8 +178,8 @@ export class Game {
     pmrem.dispose()
 
     const segs = this.mobile ? 128 : 192
-    this.terrain = new Terrain(1200, segs, [
-      { x: 180, z: 120, radius: 145, transition: 65 },
+    this.terrain = new Terrain(1600, segs, [
+      { x: 180, z: 120, radius: 175, transition: 75 },
       { x: -180, z: -290, radius: 42, transition: 30, heightOffset: -7 },
       { x: 90, z: 330, radius: 54, transition: 34, heightOffset: -8 },
     ])
@@ -192,7 +192,7 @@ export class Game {
     const cityCenter = new THREE.Vector3(180, 0, 120)
     this.scene.add(new City(this.terrain, cityCenter).group)
 
-    const foliageCount = this.mobile ? 450 : 900
+    const foliageCount = this.mobile ? 850 : 1800
     this.scene.add(new Foliage(this.terrain, foliageCount, cityCenter).group)
 
     this.clouds = new Clouds(this.mobile ? 0.25 : 0.45)
