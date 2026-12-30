@@ -83,7 +83,7 @@ export class Game {
     this.renderer.toneMappingExposure = 1.05
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
 
-    this.camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.5, 5600)
+    this.camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.5, 16800)
     this.input = new Input(canvas)
 
     this.buildWorld()
@@ -145,7 +145,7 @@ export class Game {
 
   private buildWorld() {
     this.scene.background = new THREE.Color(0x8fbce8)
-    this.scene.fog = new THREE.FogExp2(0xbcd0e0, 0.00045)
+    this.scene.fog = new THREE.FogExp2(0xbcd0e0, 0.00015)
 
     // Hemisphere + sun for PBR
     const hemi = new THREE.HemisphereLight(0xbfdfff, 0x3a2a18, 0.55)
@@ -177,11 +177,11 @@ export class Game {
     this.scene.environment = envTex
     pmrem.dispose()
 
-    const segs = this.mobile ? 192 : 288
-    this.terrain = new Terrain(4800, segs, [
-      { x: 180, z: 120, radius: 330, transition: 110 },
-      { x: -180, z: -290, radius: 42, transition: 30, heightOffset: -7 },
-      { x: 90, z: 330, radius: 54, transition: 34, heightOffset: -8 },
+    const segs = this.mobile ? 576 : 864
+    this.terrain = new Terrain(14400, segs, [
+      { x: 180, z: 120, radius: 990, transition: 330 },
+      { x: -540, z: -870, radius: 126, transition: 90, heightOffset: -7 },
+      { x: 270, z: 990, radius: 162, transition: 102, heightOffset: -8 },
     ])
     this.scene.add(this.terrain.mesh)
 
@@ -192,7 +192,7 @@ export class Game {
     const cityCenter = new THREE.Vector3(180, 0, 120)
     this.scene.add(new City(this.terrain, cityCenter).group)
 
-    const foliageCount = this.mobile ? 2550 : 5400
+    const foliageCount = this.mobile ? 7650 : 16200
     this.scene.add(new Foliage(this.terrain, foliageCount, cityCenter).group)
 
     this.clouds = new Clouds(this.mobile ? 0.25 : 0.45)
