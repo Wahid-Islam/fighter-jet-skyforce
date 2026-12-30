@@ -83,7 +83,7 @@ export class Game {
     this.renderer.toneMappingExposure = 1.05
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
 
-    this.camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.5, 2200)
+    this.camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.5, 5600)
     this.input = new Input(canvas)
 
     this.buildWorld()
@@ -177,9 +177,9 @@ export class Game {
     this.scene.environment = envTex
     pmrem.dispose()
 
-    const segs = this.mobile ? 128 : 192
-    this.terrain = new Terrain(1600, segs, [
-      { x: 180, z: 120, radius: 175, transition: 75 },
+    const segs = this.mobile ? 192 : 288
+    this.terrain = new Terrain(4800, segs, [
+      { x: 180, z: 120, radius: 330, transition: 110 },
       { x: -180, z: -290, radius: 42, transition: 30, heightOffset: -7 },
       { x: 90, z: 330, radius: 54, transition: 34, heightOffset: -8 },
     ])
@@ -192,7 +192,7 @@ export class Game {
     const cityCenter = new THREE.Vector3(180, 0, 120)
     this.scene.add(new City(this.terrain, cityCenter).group)
 
-    const foliageCount = this.mobile ? 850 : 1800
+    const foliageCount = this.mobile ? 2550 : 5400
     this.scene.add(new Foliage(this.terrain, foliageCount, cityCenter).group)
 
     this.clouds = new Clouds(this.mobile ? 0.25 : 0.45)
