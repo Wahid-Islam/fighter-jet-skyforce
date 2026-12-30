@@ -47,14 +47,15 @@ export class Foliage {
       const z = (hash2(placed * 0.237, attempts * 0.113) - 0.5) * terrain.size * 0.94
       if (cityCenters.some(c => Math.hypot(x-c.x,z-c.z) < 650)) continue
       const h = terrain.getHeight(x,z)
-      if (h < 1.5 || h > 118) continue
+      if (h < 1.5 || h > 168) continue
       const density = fbm2(x * 0.012, z * 0.012)
       let grove = 0
       for (const [gx,gz,r] of groves) grove = Math.max(grove, 1 - Math.hypot(x-gx,z-gz)/r)
-      const mountainBoost = THREE.MathUtils.smoothstep(h, 30, 85)
-      if (grove < 0.06 && density < 0.28 + mountainBoost * 0.12) continue
+      const mountainBoost = THREE.MathUtils.smoothstep(h, 24, 92)
+      // Alpine forest belts remain dense on ridges and upper slopes.
+      if (grove < 0.06 && density < 0.22 + mountainBoost * 0.04) continue
       // Higher elevations carry thinner, darker conifers; valleys hold fuller trees.
-      const scale = (1.15 + hash2(x,z) * 2.5) * (h > 72 ? 0.82 : 1.15)
+      const scale = (1.35 + hash2(x,z) * 2.9) * (h > 72 ? 0.96 : 1.15)
       dummy.position.set(x,h,z)
       dummy.scale.set(scale * 0.72,scale,scale * 0.72)
       dummy.rotation.set(0,hash2(z,x)*Math.PI*2,0)
@@ -64,7 +65,7 @@ export class Foliage {
       dummy.updateMatrix()
       const variation = 0.72 + hash2(x*2,z*2)*0.58
       color.setRGB((h>72?0.09:0.12)*variation,(h>72?0.25:0.34)*variation,(h>72?0.12:0.13)*variation)
-      if (h > 72 || hash2(x*0.7,z*0.7) < 0.57) {
+      if (h > 58 || hash2(x*0.7,z*0.7) < 0.57) {
         pines.setMatrixAt(pineCount,dummy.matrix); pines.setColorAt(pineCount++,color)
       } else {
         broadleaves.setMatrixAt(broadCount,dummy.matrix); broadleaves.setColorAt(broadCount++,color)
