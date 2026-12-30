@@ -130,11 +130,28 @@ export class City {
     )
     rooftopUnits.castShadow = true
 
+    // Instanced facade trim and rooftop tanks; capacities are bounded by the lot count.
+    const detailCapacity = blockCount * 24
+    const facadeDetails = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshStandardMaterial({ color: 0xaaa99f, roughness: 0.78 }),
+      detailCapacity,
+    )
+    facadeDetails.castShadow = true
+    const roofTanks = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.5, 0.5, 1, 10),
+      new THREE.MeshStandardMaterial({ color: 0x737d80, roughness: 0.66, metalness: 0.12 }),
+      blockCount,
+    )
+    roofTanks.castShadow = true
+
     const color = new THREE.Color()
     const palette = [0xd9d2c5, 0xb9c2c1, 0xaeb7b9, 0xc9c0b1, 0x9daeb6, 0xe0d9ca, 0xb6aa9c]
     const used = [0, 0, 0]
     let windowIndex = 0
     let roofIndex = 0
+    let detailIndex = 0
+    let tankIndex = 0
 
     for (let gx = -gridRadius; gx <= gridRadius; gx++) {
       for (let gz = -gridRadius; gz <= gridRadius; gz++) {
@@ -229,7 +246,11 @@ export class City {
     windows.instanceMatrix.needsUpdate = true
     rooftopUnits.count = roofIndex
     rooftopUnits.instanceMatrix.needsUpdate = true
-    this.group.add(windows, rooftopUnits)
+    facadeDetails.count = detailIndex
+    facadeDetails.instanceMatrix.needsUpdate = true
+    roofTanks.count = tankIndex
+    roofTanks.instanceMatrix.needsUpdate = true
+    this.group.add(windows, rooftopUnits, facadeDetails, roofTanks)
 
     const pad = new THREE.Mesh(
       new THREE.CylinderGeometry(8, 8, 0.4, 24),
