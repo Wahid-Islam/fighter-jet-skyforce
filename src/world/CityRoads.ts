@@ -10,34 +10,14 @@ export class CityRoads {
     const asphalt = new THREE.MeshStandardMaterial({ color: 0x30383d, roughness: 0.94, metalness: 0.02 })
     const line = new THREE.MeshBasicMaterial({ color: 0xe7dfbd })
 
-    // Build a short, geographically sensible road graph: first a minimum
-    // spanning tree (all cities reachable), then the four shortest extra links.
-    const candidates: { a: number; b: number; distance: number }[] = []
+    // Connect only nearby city neighbours. Longer diagonal shortcuts made
+    // multiple highways converge on the same corridors and visually overlap.
+    // The city layout is a loose 3x3 grid, so adjacent links form a clean network.
+    const links: [number, number][] = []
     for (let a = 0; a < centers.length; a++) {
       for (let b = a + 1; b < centers.length; b++) {
-        candidates.push({ a, b, distance: centers[a].distanceTo(centers[b]) })
-      }
-    }
-    candidates.sort((a, b) => a.distance - b.distance)
-    const parent = centers.map((_, i) => i)
-    const root = (n: number): number => parent[n] === n ? n : (parent[n] = root(parent[n]))
-    const links: [number, number][] = []
-    const chosen = new Set<string>()
-    for (const edge of candidates) {
-      const ra = root(edge.a), rb = root(edge.b)
-      if (ra !== rb) {
-        parent[ra] = rb
-        links.push([edge.a, edge.b])
-        chosen.add(edge.a + ':' + edge.b)
-      }
-      if (links.length === centers.length - 1) break
-    }
-    for (const edge of candidates) {
-      if (links.length >= centers.length + 3) break
-      const key = edge.a + ':' + edge.b
-      if (!chosen.has(key)) {
-        links.push([edge.a, edge.b])
-        chosen.add(key)
+        const distance = centers[a].distanceTo(centers[b])
+        if (distance > 1 && distance <= 4300) links.push([a, b])
       }
     }
 
