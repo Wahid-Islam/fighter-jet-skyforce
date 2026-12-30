@@ -9,7 +9,10 @@ export class City {
   constructor(
     terrain: Terrain,
     center = new THREE.Vector3(180, 0, 120),
+    cityScale = 1,
+    gridRadius = 24,
   ) {
+    this.group.scale.setScalar(cityScale)
     this.group.position.set(center.x, terrain.getHeight(center.x, center.z), center.z)
     this.group.name = 'proceduralCity'
     this.build()
@@ -30,30 +33,42 @@ export class City {
       metalness: 0.04,
       roughness: 0.94,
     })
-    for (let i = -24; i <= 24; i++) {
-      const horizontal = new THREE.Mesh(new THREE.PlaneGeometry(1290, 9), roadMat)
-      horizontal.rotation.x = -Math.PI / 2
-      horizontal.position.set(0, 0.02, i * 24)
-      horizontal.receiveShadow = true
-      this.group.add(horizontal)
-
-      const vertical = new THREE.Mesh(new THREE.PlaneGeometry(9, 1290), roadMat)
-      vertical.rotation.x = -Math.PI / 2
-      vertical.position.set(i * 24, 0.02, 0)
-      vertical.receiveShadow = true
-      this.group.add(vertical)
+    const roadCount = gridRadius * 2 + 1
+    const horizontalRoads = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(1290, 9).rotateX(-Math.PI / 2),
+      roadMat,
+      roadCount,
+    )
+    const verticalRoads = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(9, 1290).rotateX(-Math.PI / 2),
+      roadMat,
+      roadCount,
+    )
+    const dummy = new THREE.Object3D()
+    for (let i = -gridRadius; i <= gridRadius; i++) {
+      dummy.position.set(0, 0.02, i * 24)
+      dummy.updateMatrix()
+      horizontalRoads.setMatrixAt(i + gridRadius, dummy.matrix)
+      dummy.position.set(i * 24, 0.02, 0)
+      dummy.updateMatrix()
+      verticalRoads.setMatrixAt(i + gridRadius, dummy.matrix)
     }
+    horizontalRoads.instanceMatrix.needsUpdate = true
+    verticalRoads.instanceMatrix.needsUpdate = true
+    horizontalRoads.receiveShadow = true
+    verticalRoads.receiveShadow = true
+    this.group.add(horizontalRoads, verticalRoads)
 
     const dashGeometry = new THREE.BoxGeometry(3, 0.035, 0.16)
+    const dashCapacity = roadCount * (gridRadius * 4 + 2)
     const dashes = new THREE.InstancedMesh(
       dashGeometry,
       new THREE.MeshBasicMaterial({ color: 0xd8d2b8 }),
-      10000,
+      dashCapacity,
     )
-    const dummy = new THREE.Object3D()
     let dashIndex = 0
-    for (let road = -24; road <= 24; road++) {
-      for (let step = -48; step <= 48; step++) {
+    for (let road = -gridRadius; road <= gridRadius; road++) {
+      for (let step = -gridRadius * 2; step <= gridRadius * 2; step++) {
         dummy.position.set(step * 12, 0.08, road * 24)
         dummy.rotation.set(0, 0, 0)
         dummy.updateMatrix()
@@ -69,7 +84,7 @@ export class City {
     dashes.instanceMatrix.needsUpdate = true
     this.group.add(dashes)
 
-    const blockCount = 2340
+    const blockCount = roadCount * roadCount
     const buildingGeometries = [
       new THREE.BoxGeometry(1, 1, 1),
       new THREE.CylinderGeometry(0.5, 0.5, 1, 10),
@@ -118,8 +133,8 @@ export class City {
     let windowIndex = 0
     let roofIndex = 0
 
-    for (let gx = -24; gx <= 24; gx++) {
-      for (let gz = -24; gz <= 24; gz++) {
+    for (let gx = -gridRadius; gx <= gridRadius; gx++) {
+      for (let gz = -gridRadius; gz <= gridRadius; gz++) {
         if (Math.abs(gx) < 1 && Math.abs(gz) < 1) continue
         const seed = hash2(gx + 20, gz + 40)
         if (seed < 0.08) continue
