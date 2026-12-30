@@ -272,7 +272,8 @@ export class Game {
     // sat directly behind the aircraft and obscured the flight view.
     this.vapor.group.visible = false
 
-    this.jet.group.position.set(-40, 80, 0)
+    // Start high above the main city, with the terrain height included.
+    this.jet.group.position.set(180, this.terrain.getHeight(180, 120) + 285, 120)
     this.scene.add(this.jet.group)
 
     this.spawnEnemies()
@@ -675,7 +676,8 @@ export class Game {
     this.jet.group.visible = true
     this.crashTimer = 0
     this.hp = 100
-    this.jet.group.position.set(-40, 100, 0)
+    // Respawn at the same elevated overlook above the main city.
+    this.jet.group.position.set(180, this.terrain.getHeight(180, 120) + 285, 120)
     this.jet.group.rotation.set(0, 0, 0)
     this.velocity.set(40, 0, 0)
     this.airspeed = 40
