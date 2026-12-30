@@ -73,8 +73,11 @@ export class City {
         const p = curve.getPoint(t)
         const tangent = curve.getTangent(t).normalize()
         const side = new THREE.Vector3(-tangent.z, 0, tangent.x)
-        positions.push(p.x + side.x * width * 0.5, 0.9, p.z + side.z * width * 0.5)
-        positions.push(p.x - side.x * width * 0.5, 0.9, p.z - side.z * width * 0.5)
+        const leftX = p.x + side.x * width * 0.5, leftZ = p.z + side.z * width * 0.5
+        const rightX = p.x - side.x * width * 0.5, rightZ = p.z - side.z * width * 0.5
+        const clearance = material === roadMat ? 3.7 : 2.8
+        positions.push(leftX, terrain.getHeight(this.group.position.x + leftX * this.group.scale.x, this.group.position.z + leftZ * this.group.scale.z) - this.group.position.y + clearance, leftZ)
+        positions.push(rightX, terrain.getHeight(this.group.position.x + rightX * this.group.scale.x, this.group.position.z + rightZ * this.group.scale.z) - this.group.position.y + clearance, rightZ)
         if (i < segments) {
           const k = i * 2
           indices.push(k, k + 2, k + 1, k + 1, k + 2, k + 3)
@@ -91,7 +94,7 @@ export class City {
     const addJunction = (x: number, z: number, radius: number, material: THREE.Material) => {
       const mesh = new THREE.Mesh(new THREE.CircleGeometry(radius, 24), material)
       mesh.rotation.x = -Math.PI / 2
-      mesh.position.set(x, 0.9, z)
+      mesh.position.set(x, terrain.getHeight(this.group.position.x + x * this.group.scale.x, this.group.position.z + z * this.group.scale.z) - this.group.position.y + (material === roadMat ? 3.7 : 2.8), z)
       mesh.receiveShadow = true
       this.group.add(mesh)
     }
@@ -214,8 +217,8 @@ export class City {
         const tangent = curve.getTangent(t).normalize()
         const lateral = new THREE.Vector3(-tangent.z, 0, tangent.x).multiplyScalar(halfRoad)
         drivewayPositions.push(
-          point.x + lateral.x, 0.98, point.z + lateral.z,
-          point.x - lateral.x, 0.98, point.z - lateral.z,
+          point.x + lateral.x, terrain.getHeight(this.group.position.x + (point.x + lateral.x) * this.group.scale.x, this.group.position.z + (point.z + lateral.z) * this.group.scale.z) - this.group.position.y + 3.9, point.z + lateral.z,
+          point.x - lateral.x, terrain.getHeight(this.group.position.x + (point.x - lateral.x) * this.group.scale.x, this.group.position.z + (point.z - lateral.z) * this.group.scale.z) - this.group.position.y + 3.9, point.z - lateral.z,
         )
         if (i < segments) {
           const a = base + i * 2
