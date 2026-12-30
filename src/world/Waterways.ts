@@ -13,8 +13,7 @@ export class Waterways {
     this.group.add(this.makeRiver(terrain, water))
 
     for (const [x, z, radius] of [
-      [-540, -870, 126],
-      [270, 990, 162],
+      [-540, -870, 340],
     ]) {
       const lake = new THREE.Mesh(new THREE.CircleGeometry(radius, 64), water)
       lake.rotation.x = -Math.PI / 2
