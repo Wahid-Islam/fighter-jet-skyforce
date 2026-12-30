@@ -7,6 +7,7 @@ export class City {
   readonly group = new THREE.Group()
   private gridRadius = 24
   private citySeed = 0
+  private terrain: Terrain
   private buildingBounds = new Map<string, THREE.Box3[]>()
 
   constructor(
@@ -16,10 +17,11 @@ export class City {
     gridRadius = 24,
     citySeed = 0,
   ) {
+    this.terrain = terrain
     this.gridRadius = gridRadius
     this.citySeed = citySeed
     this.group.scale.setScalar(cityScale)
-    this.group.position.set(center.x, terrain.getHeight(center.x, center.z), center.z)
+    this.group.position.set(center.x, this.terrain.getHeight(center.x, center.z), center.z)
     this.group.name = 'proceduralCity'
     this.build()
   }
@@ -76,8 +78,8 @@ export class City {
         const leftX = p.x + side.x * width * 0.5, leftZ = p.z + side.z * width * 0.5
         const rightX = p.x - side.x * width * 0.5, rightZ = p.z - side.z * width * 0.5
         const clearance = material === roadMat ? 8.2 : 7.0
-        positions.push(leftX, terrain.getHeight(this.group.position.x + leftX * this.group.scale.x, this.group.position.z + leftZ * this.group.scale.z) - this.group.position.y + clearance, leftZ)
-        positions.push(rightX, terrain.getHeight(this.group.position.x + rightX * this.group.scale.x, this.group.position.z + rightZ * this.group.scale.z) - this.group.position.y + clearance, rightZ)
+        positions.push(leftX, this.terrain.getHeight(this.group.position.x + leftX * this.group.scale.x, this.group.position.z + leftZ * this.group.scale.z) - this.group.position.y + clearance, leftZ)
+        positions.push(rightX, this.terrain.getHeight(this.group.position.x + rightX * this.group.scale.x, this.group.position.z + rightZ * this.group.scale.z) - this.group.position.y + clearance, rightZ)
         if (i < segments) {
           const k = i * 2
           indices.push(k, k + 2, k + 1, k + 1, k + 2, k + 3)
@@ -94,7 +96,7 @@ export class City {
     const addJunction = (x: number, z: number, radius: number, material: THREE.Material) => {
       const mesh = new THREE.Mesh(new THREE.CircleGeometry(radius, 24), material)
       mesh.rotation.x = -Math.PI / 2
-      mesh.position.set(x, terrain.getHeight(this.group.position.x + x * this.group.scale.x, this.group.position.z + z * this.group.scale.z) - this.group.position.y + (material === roadMat ? 3.7 : 2.8), z)
+      mesh.position.set(x, this.terrain.getHeight(this.group.position.x + x * this.group.scale.x, this.group.position.z + z * this.group.scale.z) - this.group.position.y + (material === roadMat ? 3.7 : 2.8), z)
       mesh.receiveShadow = true
       this.group.add(mesh)
     }
@@ -217,8 +219,8 @@ export class City {
         const tangent = curve.getTangent(t).normalize()
         const lateral = new THREE.Vector3(-tangent.z, 0, tangent.x).multiplyScalar(halfRoad)
         drivewayPositions.push(
-          point.x + lateral.x, terrain.getHeight(this.group.position.x + (point.x + lateral.x) * this.group.scale.x, this.group.position.z + (point.z + lateral.z) * this.group.scale.z) - this.group.position.y + 8.4, point.z + lateral.z,
-          point.x - lateral.x, terrain.getHeight(this.group.position.x + (point.x - lateral.x) * this.group.scale.x, this.group.position.z + (point.z - lateral.z) * this.group.scale.z) - this.group.position.y + 8.4, point.z - lateral.z,
+          point.x + lateral.x, this.terrain.getHeight(this.group.position.x + (point.x + lateral.x) * this.group.scale.x, this.group.position.z + (point.z + lateral.z) * this.group.scale.z) - this.group.position.y + 8.4, point.z + lateral.z,
+          point.x - lateral.x, this.terrain.getHeight(this.group.position.x + (point.x - lateral.x) * this.group.scale.x, this.group.position.z + (point.z - lateral.z) * this.group.scale.z) - this.group.position.y + 8.4, point.z - lateral.z,
         )
         if (i < segments) {
           const a = base + i * 2
