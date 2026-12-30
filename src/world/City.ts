@@ -146,7 +146,7 @@ export class City {
       const approach = Math.min(7, distance * 0.24)
       const roadControl = end.clone().addScaledVector(road.tangent, -approach)
       const bendSide = ((Math.floor(Math.abs(x * 13 + z * 7)) % 2) ? 1 : -1)
-      const side = new THREE.Vector3(-uz, 0, ux).multiplyScalar(bendSide)
+      const side = new THREE.Vector3(-uz, 0, ux)
       const bend = Math.min(11, distance * 0.16) * bendSide
       const buildingControl = start.clone().add(new THREE.Vector3(ux, 0, uz).multiplyScalar(distance * 0.28)).addScaledVector(side, bend)
       const curve = new THREE.CatmullRomCurve3([start, buildingControl, roadControl, end], false, 'centripetal')
