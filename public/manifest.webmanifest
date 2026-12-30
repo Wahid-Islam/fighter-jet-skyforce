@@ -1,0 +1,14 @@
+{
+  "id": "./",
+  "name": "SkyForce — Fighter Jet",
+  "short_name": "SkyForce",
+  "description": "A 3D fighter jet flight game.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#0a1628",
+  "theme_color": "#0a1628",
+  "icons": [{"src":"./skyforce-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
