@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import { riverCenterZ } from './Terrain'
 import type { Terrain } from './Terrain'
 
@@ -22,27 +21,7 @@ export class Waterways {
       this.group.add(lake)
     }
 
-    // Several short planar captures follow the river bend; fewer/lower resolution on phones.
-    const reflectionCount = mobile ? 2 : 5
-    const textureSize = mobile ? 256 : 512
-    for (let i = 0; i < reflectionCount; i++) {
-      const x = THREE.MathUtils.lerp(-1320, 780, (i + 0.5) / reflectionCount)
-      const z = riverCenterZ(x)
-      const tangent = Math.atan2(riverCenterZ(x + 8) - riverCenterZ(x - 8), 16)
-      const mirror = new Reflector(new THREE.PlaneGeometry(mobile ? 330 : 470, 66), {
-        textureWidth: textureSize,
-        textureHeight: textureSize,
-        clipBias: 0.002,
-        color: 0x789ba0,
-      })
-      mirror.rotation.set(-Math.PI / 2, 0, -tangent)
-      mirror.position.set(x, terrain.getHeight(x, z) + 1.62, z)
-      const mirrorMaterial = Array.isArray(mirror.material) ? mirror.material[0] : mirror.material
-      mirrorMaterial.transparent = true
-      mirrorMaterial.opacity = 0.3
-      mirror.renderOrder = 3
-      this.group.add(mirror)
-    }
+    // Keep water continuous: no isolated planar reflection patches that resemble extra ponds.
   }
 
   private createWaterMaterial(): THREE.MeshPhysicalMaterial {
