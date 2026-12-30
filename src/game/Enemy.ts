@@ -17,7 +17,30 @@ export class Enemy {
       const materials = Array.isArray(object.material) ? object.material : [object.material]
       for (const material of materials) {
         if (material instanceof THREE.MeshStandardMaterial && material.map) {
-          material.color.set(0xd8332b)
+          // Match the red Kestrel livery in public/assets/kenney/Red Kestrel jet.html:
+          // red/dark-red disruptive panels with a pale underside and dark nose.
+          material.color.set(0xffffff)
+          material.onBeforeCompile = (shader) => {
+            shader.vertexShader = `varying vec3 vKestrelWorld;
+` + shader.vertexShader.replace(
+              '#include <begin_vertex>',
+              `#include <begin_vertex>
+vKestrelWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
+            )
+            shader.fragmentShader = `varying vec3 vKestrelWorld;
+` + shader.fragmentShader.replace(
+              '#include <color_fragment>',
+              `#include <color_fragment>
+float panelNoise = sin(vKestrelWorld.x * 1.6 + sin(vKestrelWorld.z * 1.7) * 1.8)
+  + sin(vKestrelWorld.z * 1.28 + sin(vKestrelWorld.x * 2.3) * 1.5);
+vec3 redCamo = mix(vec3(0.43, 0.025, 0.02), vec3(0.78, 0.055, 0.04), smoothstep(-0.1, 0.45, panelNoise));
+if (vKestrelWorld.y < -0.22) redCamo = vec3(0.62, 0.65, 0.66);
+if (vKestrelWorld.z > 3.25) redCamo = vec3(0.12, 0.14, 0.16);
+diffuseColor.rgb *= redCamo;`,
+            )
+          }
+          material.customProgramCacheKey = () => 'red-kestrel-camo-v1'
+          material.needsUpdate = true
         }
       }
     })
