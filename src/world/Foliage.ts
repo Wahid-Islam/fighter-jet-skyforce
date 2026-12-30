@@ -44,12 +44,15 @@ export class Foliage {
     let pineCount = 0
     let broadleafCount = 0
     let attempts = 0
+    // Broad forest regions spread across the expanded map, with overlapping
+    // groves to create continuous woodland rather than isolated tree patches.
     const groves = [
-      [-1170, -420],
-      [-1050, 780],
-      [-90, -1080],
-      [30, 1080],
-      [1290, -780],
+      [-3900, -3600], [-3300, 900], [-2700, 3900],
+      [-1800, -2400], [-900, 3000], [-300, -4500],
+      [900, -3300], [1500, 2400], [2400, -900],
+      [3300, 3600], [4200, -2700], [4800, 1200],
+      [-4500, 2400], [600, 4500], [3900, 900],
+      [-2400, 0], [2100, -4200], [4500, 4200],
     ]
 
     while (placed < count && attempts < count * 8) {
@@ -65,11 +68,11 @@ export class Foliage {
       const density = fbm2(x * 0.02, z * 0.02)
       let groveStrength = 0
       for (const [gx, gz] of groves) {
-        groveStrength = Math.max(groveStrength, 1 - Math.hypot(x - gx, z - gz) / 230)
+        groveStrength = Math.max(groveStrength, 1 - Math.hypot(x - gx, z - gz) / 720)
       }
-      if (density < 0.34 && groveStrength < 0.72) continue
+      if (density < 0.24 && groveStrength < 0.38) continue
 
-      const scale = 0.8 + hash2(x, z) * 2.2
+      const scale = 0.9 + hash2(x, z) * 2.6
       const rot = hash2(z, x) * Math.PI * 2
 
       dummy.position.set(x, h, z)
@@ -105,7 +108,7 @@ export class Foliage {
     this.group.add(pines, broadleaves)
 
     // Low scrub bushes (billboard-ish cones)
-    const scrubCount = Math.floor(count * 0.6)
+    const scrubCount = Math.floor(count * 0.8)
     const scrub = new THREE.InstancedMesh(
       new THREE.SphereGeometry(0.8, 5, 4),
       new THREE.MeshStandardMaterial({ color: 0x3d6a32, roughness: 0.95, flatShading: true }),
