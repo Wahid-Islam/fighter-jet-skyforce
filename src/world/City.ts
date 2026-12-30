@@ -7,6 +7,7 @@ export class City {
   readonly group = new THREE.Group()
   private gridRadius = 24
   private citySeed = 0
+  private buildingBounds = new Map<string, THREE.Box3[]>()
 
   constructor(
     terrain: Terrain,
@@ -21,6 +22,28 @@ export class City {
     this.group.position.set(center.x, terrain.getHeight(center.x, center.z), center.z)
     this.group.name = 'proceduralCity'
     this.build()
+  }
+
+  /** True when a sphere (the aircraft collision volume) intersects a solid building. */
+  collidesSphere(worldPosition: THREE.Vector3, radius: number): boolean {
+    this.group.updateMatrixWorld(true)
+    const local = this.group.worldToLocal(worldPosition.clone())
+    const localRadius = radius / Math.max(0.01, this.group.scale.x)
+    const cellSize = 96
+    const cx = Math.floor(local.x / cellSize)
+    const cz = Math.floor(local.z / cellSize)
+    const test = new THREE.Vector3()
+    for (let x = cx - 1; x <= cx + 1; x++) {
+      for (let z = cz - 1; z <= cz + 1; z++) {
+        const boxes = this.buildingBounds.get(`${x},${z}`)
+        if (!boxes) continue
+        for (const box of boxes) {
+          box.clampPoint(local, test)
+          if (test.distanceToSquared(local) <= localRadius * localRadius) return true
+        }
+      }
+    }
+    return false
   }
 
   private build() {
@@ -300,6 +323,25 @@ export class City {
         dummy.rotation.set(0, type === 1 ? cityHash(z, x) * Math.PI : 0, 0)
         dummy.updateMatrix()
         building.setMatrixAt(index, dummy.matrix)
+        // Keep a lightweight spatial index for real aircraft/building collisions.
+        const extent = type === 1 ? Math.max(width, depth) * 0.5 : 0
+        const bounds = new THREE.Box3(
+          new THREE.Vector3(x - (width * 0.5 + extent), 0, z - (depth * 0.5 + extent)),
+          new THREE.Vector3(x + (width * 0.5 + extent), height, z + (depth * 0.5 + extent)),
+        )
+        const cellSize = 96
+        const minCellX = Math.floor(bounds.min.x / cellSize)
+        const maxCellX = Math.floor(bounds.max.x / cellSize)
+        const minCellZ = Math.floor(bounds.min.z / cellSize)
+        const maxCellZ = Math.floor(bounds.max.z / cellSize)
+        for (let bx = minCellX; bx <= maxCellX; bx++) {
+          for (let bz = minCellZ; bz <= maxCellZ; bz++) {
+            const key = `${bx},${bz}`
+            const bucket = this.buildingBounds.get(key) ?? []
+            bucket.push(bounds)
+            this.buildingBounds.set(key, bucket)
+          }
+        }
         color.setHex(palette[Math.floor(seed * palette.length)])
         const tone = 0.78 + cityHash(gz, gx) * 0.32
         color.multiplyScalar(tone)
