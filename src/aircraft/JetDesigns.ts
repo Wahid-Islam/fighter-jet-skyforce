@@ -179,35 +179,89 @@ function engine(
   return { flames: [flame], glows: [glow], exhaustPoints: [exhaust] }
 }
 
+function ring(group: THREE.Group, x: number, y: number, z: number, radius: number, thickness: number, mat: THREE.Material) {
+  const mesh = add(group, new THREE.TorusGeometry(radius, thickness, 8, 32), mat)
+  mesh.position.set(x, y, z)
+  return mesh
+}
+
+function emblem(group: THREE.Group, x: number, y: number, z: number, outer: number, inner: number) {
+  const layers: [number, number][] = [[0.34, outer], [0.23, 0xa7afb5], [0.12, inner]]
+  for (const [radius, color] of layers) {
+    const mesh = add(group, new THREE.CircleGeometry(radius, radius < 0.13 ? 3 : 32), paint(color))
+    mesh.rotation.x = -Math.PI / 2
+    mesh.position.set(x, y + layers.findIndex(v => v[0] === radius) * 0.006, z)
+  }
+}
+
+function missile(group: THREE.Group, x: number, y: number, z: number, band: number, metal: THREE.Material) {
+  loft(group, [[z - 0.9, 0.08, 0.08, y], [z + 0.7, 0.08, 0.08, y], [z + 1.05, 0.005, 0.005, y]], paint(0xc9cbc8), 1, x)
+  for (const q of [z + 0.45, z - 0.55]) ring(group, x, y, q, 0.082, 0.022, paint(band))
+  for (const angle of [0, Math.PI / 2]) {
+    const fin = add(group, new THREE.BoxGeometry(0.42, 0.025, 0.22), metal)
+    fin.position.set(x, y, z - 0.75)
+    fin.rotation.z = angle + 0.78
+  }
+}
+
 function addDetails(group: THREE.Group, design: JetDesign) {
   const data = {
-    kestrel: { accent: 0x59646e, band: 0xd88737, ex: 1.9, ey: -0.02, ez: -1.7, tx: 3.4, ty: -0.1, tz: -2.2, canopyZ: 1.7, canopyY: 0.43, canopyW: 0.31, nose: 4.4 },
-    wraith: { accent: 0x484e54, band: 0x687581, ex: 2.2, ey: 0.08, ez: -1, tx: 3.42, ty: 0, tz: -1.5, canopyZ: 2.1, canopyY: 0.32, canopyW: 0.35, nose: 4.6 },
-    halberd: { accent: 0x5a5c50, band: 0xb9a94f, ex: 2.05, ey: 0.18, ez: -0.45, tx: 3.56, ty: 0.2, tz: 0.5, canopyZ: 2, canopyY: 0.38, canopyW: 0.3, nose: 5 },
+    kestrel: { accent: 0x59646e, band: 0x59646e, ex: 1.9, ey: -0.02, ez: -1.7, tx: 3.4, ty: -0.1, tz: -2.2, canopyZ: 1.7, canopyY: 0.43, canopyW: 0.31, nose: 4.4, tail: 0.68, stripe: 0.57, stripeWidth: 0.5 },
+    wraith: { accent: 0x484e54, band: 0x484e54, ex: 2.2, ey: 0.08, ez: -1, tx: 3.42, ty: 0, tz: -1.5, canopyZ: 2.1, canopyY: 0.32, canopyW: 0.35, nose: 4.6, tail: 0.55, stripe: 0.44, stripeWidth: 0.7 },
+    halberd: { accent: 0x5a5c50, band: 0x5a5c50, ex: 2.05, ey: 0.18, ez: -0.45, tx: 3.56, ty: 0.2, tz: 0.5, canopyZ: 2, canopyY: 0.38, canopyW: 0.3, nose: 5, tail: 0.6, stripe: 0.51, stripeWidth: 0.5 },
   }[design]
-  const accent = paint(data.band)
+  const metal = material({ color: 0x8b8580, metalness: 0.35, roughness: 0.35 })
   const dark = paint(0x22262a)
   for (const sign of [1, -1]) {
-    const emblem = add(group, new THREE.CircleGeometry(0.34, 32), accent)
-    emblem.position.set(sign * data.ex, data.ey, data.ez)
+    emblem(group, sign * data.ex, data.ey, data.ez, data.accent, data.band)
     const nav = add(group, new THREE.SphereGeometry(0.045, 10, 8), new THREE.MeshBasicMaterial({ color: sign > 0 ? 0xff2222 : 0x22ff66 }))
     nav.position.set(sign * data.tx, data.ty, data.tz)
-    loft(group, [[data.ez - 1, 0.09, 0.09, -0.25], [data.ez + 0.7, 0.09, 0.09, -0.25], [data.ez + 1.1, 0.005, 0.005, -0.25]], paint(0xc9cbc8), 1, sign * data.tx * 0.62)
-    ring(group, sign * data.tx * 0.62, -0.25, data.ez + 0.45, 0.082, 0.022, accent)
-    const fin = add(group, new THREE.BoxGeometry(0.06, 0.24, 0.5), dark)
-    fin.position.set(sign * data.tx * 0.62, data.ty - 0.16, data.ez)
+    missile(group, sign * data.tx * 0.62, data.ty - 0.3, data.ez, data.accent, metal)
+    const pylon = add(group, new THREE.BoxGeometry(0.06, 0.24, 0.5), dark)
+    pylon.position.set(sign * data.tx * 0.62, data.ty - 0.16, data.ez)
   }
-  const probe = add(group, new THREE.CylinderGeometry(0.018, 0.018, 0.8, 8), material({ color: 0x8b8580, metalness: 0.35 }))
-  probe.position.set(0, 0, data.nose + 0.35)
+  const probe = add(group, new THREE.CylinderGeometry(0.018, 0.018, 0.8, 10), metal)
   probe.rotation.x = Math.PI / 2
-  const intakeRing = ring(group, 0, 0, data.nose - 0.7, design === 'wraith' ? 0.16 : 0.14, 0.035, accent)
+  probe.position.set(0, 0, data.nose + 0.35)
+  const intakeRing = ring(group, 0, 0, data.nose - 0.7, design === 'wraith' ? 0.16 : design === 'halberd' ? 0.12 : 0.14, 0.035, paint(data.accent))
   intakeRing.scale.y = design === 'wraith' ? 0.65 : 1
   for (const offset of [-0.25, 0.35]) {
-    const detailRing = ring(group, 0, data.canopyY, data.canopyZ + offset, data.canopyW * (offset > 0 ? 0.9 : 0.98), 0.022, dark)
-    detailRing.scale.y = 1.08
+    const frame = ring(group, 0, data.canopyY, data.canopyZ + offset, data.canopyW * (offset > 0 ? 0.9 : 0.98), 0.022, dark)
+    frame.scale.y = 1.08
   }
-  const tailMark = add(group, new THREE.BoxGeometry(design === 'wraith' ? 0.7 : 0.5, 0.012, 0.09), accent)
-  tailMark.position.set(0, design === 'halberd' ? 0.51 : 0.57, -0.9)
+  const fin = add(group, new THREE.BoxGeometry(0.03, 0.25, 0.32), paint(data.accent))
+  fin.position.set(0, data.tail, -0.3)
+  for (let i = 0; i < 3; i++) {
+    const stripe = add(group, new THREE.BoxGeometry(data.stripeWidth, 0.012, 0.09), paint(data.accent))
+    stripe.position.set(0, data.stripe, -0.9 - i * 0.2)
+  }
+}
+
+function addLandingGear(group: THREE.Group, design: JetDesign) {
+  const gear = new THREE.Group()
+  gear.name = 'gear'
+  const white = paint(0xc7c9c6)
+  const tyre = material({ color: 0x151515, metalness: 0, roughness: 0.85 })
+  const noseZ = design === 'kestrel' ? 2.3 : design === 'wraith' ? 2.5 : 2.6
+  for (const [x, z, radius] of [[0, noseZ, 0.22], [0.85, -0.9, 0.3], [-0.85, -0.9, 0.3]] as [number, number, number][]) {
+    const top = -0.25
+    const axle = -1.4 + radius
+    const strut = add(gear, new THREE.CylinderGeometry(0.055, 0.07, top - axle, 10), white)
+    strut.position.set(x, (top + axle) / 2, z)
+    const wheel = add(gear, new THREE.CylinderGeometry(radius, radius, 0.17, 24), tyre)
+    wheel.rotation.z = Math.PI / 2
+    wheel.position.set(x, axle, z)
+    const hub = add(gear, new THREE.CylinderGeometry(radius * 0.45, radius * 0.45, 0.19, 16), white)
+    hub.rotation.z = Math.PI / 2
+    hub.position.copy(wheel.position)
+    const brace = add(gear, new THREE.BoxGeometry(0.04, 0.55, 0.04), metal)
+    brace.position.set(x, -0.75, z - 0.18)
+    brace.rotation.x = -0.6
+    const door = add(gear, new THREE.BoxGeometry(0.025, 0.38, 0.6), white)
+    door.position.set(x + (x < 0 ? -0.2 : 0.2), -0.72, z)
+  }
+  gear.visible = false
+  group.add(gear)
 }
 
 function createKestrel() {
@@ -228,6 +282,7 @@ function createKestrel() {
   const engineParts = engine(group, 0, -3.6, 0.42)
   ring(group, 0, 0, -4.15, 0.35, 0.04, material({ color: 0x8b8580, metalness: 0.35 }))
   addDetails(group, 'kestrel')
+  addLandingGear(group, 'kestrel')
   return { group, engineParts }
 }
 
@@ -241,6 +296,7 @@ function createWraith() {
   canopy(group, 2.1, 0.34, 0.32, 0.3, 1)
   const engines = [engine(group, 0.55, -3.5, 0.34), engine(group, -0.55, -3.5, 0.34)]
   addDetails(group, 'wraith')
+  addLandingGear(group, 'wraith')
   return { group, engineParts: engines }
 }
 
@@ -256,6 +312,7 @@ function createHalberd() {
   canopy(group, 2, 0.38, 0.29, 0.32, 1.05)
   const engines = [engine(group, 0.32, -3.5, 0.27), engine(group, -0.32, -3.5, 0.27)]
   addDetails(group, 'halberd')
+  addLandingGear(group, 'halberd')
   return { group, engineParts: engines }
 }
 
