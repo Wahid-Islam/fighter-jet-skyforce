@@ -184,6 +184,32 @@ export class City {
           }
         }
 
+        // Slim floor slabs, corner columns and balconies give the facades depth.
+        if (type !== 1 && height > 14) {
+          const floorsForDetails = Math.min(12, Math.floor(height / 5.2))
+          for (let floor = 1; floor < floorsForDetails; floor++) {
+            if (detailIndex + 4 >= detailCapacity) break
+            const y = floor * 5.2
+            dummy.position.set(x, y, z + depth * 0.5 + 0.12)
+            dummy.scale.set(width * 0.88, 0.16, 0.42)
+            dummy.rotation.set(0, 0, 0); dummy.updateMatrix()
+            facadeDetails.setMatrixAt(detailIndex++, dummy.matrix)
+            if (hash2(gx + floor, gz) > 0.48) {
+              dummy.position.set(x, y + 0.45, z + depth * 0.5 + 0.34)
+              dummy.scale.set(width * 0.42, 0.12, 0.72)
+              dummy.updateMatrix()
+              facadeDetails.setMatrixAt(detailIndex++, dummy.matrix)
+            }
+          }
+          // A small rooftop water tank / service cylinder on many buildings.
+          if (hash2(gx * 2, gz * 3) > 0.45 && tankIndex < blockCount) {
+            dummy.position.set(x - width * 0.2, height + 1.1, z + depth * 0.16)
+            dummy.scale.set(1.15, 2.2, 1.15)
+            dummy.rotation.set(0, 0, 0); dummy.updateMatrix()
+            roofTanks.setMatrixAt(tankIndex++, dummy.matrix)
+          }
+        }
+
         if (hash2(x, z) > 0.34) {
           dummy.position.set(x + width * 0.18, height + 0.7, z - depth * 0.12)
           dummy.scale.set(width * 0.32, 1.4, depth * 0.28)
