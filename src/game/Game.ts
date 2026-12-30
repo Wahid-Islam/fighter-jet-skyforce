@@ -248,7 +248,7 @@ export class Game {
       )
       this.scene.add(city.group)
     })
-    this.scene.add(new CityRoads(this.terrain, cityCenters, this.mobile).group)
+    this.scene.add(new CityRoads(this.terrain, cityCenters, this.mobile, cityCenters.map((_, index) => index === 0 ? 570 : 300)).group)
     const cityCenter = cityCenters[0]
 
     const foliageCount = this.mobile ? 9000 : 32400
