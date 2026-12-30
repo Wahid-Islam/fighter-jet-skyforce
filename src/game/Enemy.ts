@@ -17,7 +17,7 @@ export class Enemy {
       const materials = Array.isArray(object.material) ? object.material : [object.material]
       for (const material of materials) {
         if (material instanceof THREE.MeshStandardMaterial && material.map) {
-          // Match the red Kestrel livery in public/assets/kenney/Red Kestrel jet.html:
+          // Apply the red Kestrel livery from public/assets/kenney/Red Kestrel jet.html:
           // red/dark-red disruptive panels with a pale underside and dark nose.
           material.color.set(0xffffff)
           material.onBeforeCompile = (shader) => {
@@ -27,15 +27,15 @@ export class Enemy {
               `#include <begin_vertex>
 vKestrelLocal = transformed;`,
             )
-            shader.fragmentShader = `varying vec3 vKestrelWorld;
+            shader.fragmentShader = `varying vec3 vKestrelLocal;
 ` + shader.fragmentShader.replace(
               '#include <color_fragment>',
               `#include <color_fragment>
 float panelNoise = sin(vKestrelLocal.x * 1.6 + sin(vKestrelLocal.z * 1.7) * 1.8)
-  + sin(vKestrelWorld.z * 1.28 + sin(vKestrelWorld.x * 2.3) * 1.5);
+  + sin(vKestrelLocal.z * 1.28 + sin(vKestrelLocal.x * 2.3) * 1.5);
 vec3 redCamo = mix(vec3(0.43, 0.025, 0.02), vec3(0.78, 0.055, 0.04), smoothstep(-0.1, 0.45, panelNoise));
 if (vKestrelLocal.y < -0.22) redCamo = vec3(0.62, 0.65, 0.66);
-if (vKestrelWorld.z > 3.25) redCamo = vec3(0.12, 0.14, 0.16);
+if (vKestrelLocal.z > 3.25) redCamo = vec3(0.12, 0.14, 0.16);
 diffuseColor.rgb *= redCamo;`,
             )
           }
