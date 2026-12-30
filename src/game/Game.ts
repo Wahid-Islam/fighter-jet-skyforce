@@ -235,7 +235,7 @@ export class Game {
     this.ocean = new Ocean(this.mobile)
     this.scene.add(this.ocean.mesh)
 
-    this.scene.add(new Waterways(this.terrain).group)
+    this.scene.add(new Waterways(this.terrain, this.mobile).group)
     cityCenters.forEach((center, index) => {
       const isMainCity = index === 0
       const city = new City(
@@ -243,6 +243,7 @@ export class Game {
         center,
         isMainCity ? 1 : 0.68,
         isMainCity ? 24 : 18,
+        index,
       )
       this.scene.add(city.group)
     })
