@@ -58,17 +58,21 @@ diffuseColor.rgb *= redCamo;`,
     if (!this.alive) return
     this.t += dt
     this.fireCooldown -= dt
-    const interceptPoint = playerPos.clone().addScaledVector(playerForward, 100)
+    // Actively pursue from wherever the enemy spawned instead of matching the
+    // player's velocity and settling into a fixed position ahead of the jet.
+    const interceptPoint = playerPos.clone().addScaledVector(playerVelocity, 1.25)
     const toPlayer = interceptPoint.sub(this.mesh.position)
     const dist = toPlayer.length()
     toPlayer.normalize()
 
-    // Hold a visible engagement distance instead of diving into the player.
+    // Weave while closing in, then bank around for another attack pass.
     const side = new THREE.Vector3().crossVectors(toPlayer, new THREE.Vector3(0, 1, 0)).normalize()
-    const correction = THREE.MathUtils.clamp((dist - 42) * 0.45, -24, 38)
-    const desired = playerVelocity.clone().addScaledVector(toPlayer, correction).add(side.multiplyScalar(7))
-    desired.y += Math.sin(this.t * 0.7) * 8
-    this.velocity.lerp(desired, 1 - Math.exp(-dt * 2))
+    if (side.lengthSq() < 0.01) side.set(0, 0, 1)
+    const weave = Math.sin(this.t * 0.85 + this.t * 0.17) * 24
+    const desired = toPlayer.multiplyScalar(dist > 170 ? 112 : 78)
+      .addScaledVector(side, weave)
+    desired.y += Math.sin(this.t * 0.62) * 17
+    this.velocity.lerp(desired, 1 - Math.exp(-dt * 1.35))
     this.mesh.position.addScaledVector(this.velocity, dt)
 
     const look = this.mesh.position.clone().add(this.velocity)
