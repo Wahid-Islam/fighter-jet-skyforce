@@ -6,6 +6,7 @@ export type FlightInput = {
   boost: boolean
   brake: boolean
   fire: boolean
+  missile: boolean
   lookX: number
   lookY: number
 }
@@ -14,6 +15,7 @@ export class Input {
   keys = new Set<string>()
   touchStick = { x: 0, y: 0 }
   fire = false
+  missile = false
   boost = false
   brake = false
   lookX = 0
@@ -60,8 +62,8 @@ export class Input {
     })
     document.addEventListener('mousemove', (e) => {
       if (!this.pointerLocked) return
-      this.lookX += e.movementX * 0.0022
-      this.lookY += e.movementY * 0.0022
+      this.lookX += e.movementX * 0.0032
+      this.lookY += e.movementY * 0.0032
       this.lookY = Math.max(-0.45, Math.min(0.55, this.lookY))
     })
   }
@@ -73,6 +75,7 @@ export class Input {
     const fire = document.getElementById('btn-fire')
     const boost = document.getElementById('btn-boost')
     const brake = document.getElementById('btn-brake')
+    const missile = document.getElementById('btn-missile')
 
     const setBtn = (el: HTMLElement | null, flag: 'fire' | 'boost' | 'brake') => {
       if (!el) return
@@ -94,6 +97,27 @@ export class Input {
     setBtn(fire, 'fire')
     setBtn(boost, 'boost')
     setBtn(brake, 'brake')
+    setBtn(missile, 'missile')
+
+    // Drag on the open right-hand side to orbit the camera through a full 360 degrees.
+    const lookPointers = new Map<number, { x: number; y: number }>()
+    this.canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch' || e.clientX < window.innerWidth * 0.65) return
+      if ((e.target as HTMLElement).closest('button')) return
+      lookPointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      this.canvas.setPointerCapture?.(e.pointerId)
+    })
+    this.canvas.addEventListener('pointermove', (e) => {
+      const previous = lookPointers.get(e.pointerId)
+      if (!previous) return
+      e.preventDefault()
+      this.lookX += (e.clientX - previous.x) * 0.008
+      this.lookY += (e.clientY - previous.y) * 0.006
+      lookPointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    })
+    const endLook = (e: PointerEvent) => lookPointers.delete(e.pointerId)
+    this.canvas.addEventListener('pointerup', endLook)
+    this.canvas.addEventListener('pointercancel', endLook)
 
     if (!stickZone || !base || !knob) return
 
@@ -185,6 +209,11 @@ export class Input {
       y = this.touchStick.y
     }
 
+    const lookX = this.lookX
+    const lookY = this.lookY
+    this.lookX = 0
+    this.lookY = 0
+
     return {
       pitch: -y,
       roll: x,
@@ -193,8 +222,9 @@ export class Input {
       boost: this.boost || k.has('ShiftLeft') || k.has('ShiftRight'),
       brake: this.brake || k.has('ControlLeft') || k.has('ControlRight'),
       fire: this.fire || k.has('Space'),
-      lookX: this.lookX,
-      lookY: this.lookY,
+      missile: this.missile || k.has('KeyM'),
+      lookX,
+      lookY,
     }
   }
 }
