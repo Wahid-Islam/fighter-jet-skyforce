@@ -77,7 +77,7 @@ export class Input {
     const brake = document.getElementById('btn-brake')
     const missile = document.getElementById('btn-missile')
 
-    const setBtn = (el: HTMLElement | null, flag: 'fire' | 'boost' | 'brake') => {
+    const setBtn = (el: HTMLElement | null, flag: 'fire' | 'boost' | 'brake' | 'missile') => {
       if (!el) return
       const on = (e: Event) => {
         e.preventDefault()
