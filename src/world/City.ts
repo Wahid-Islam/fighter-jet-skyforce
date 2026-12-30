@@ -131,7 +131,7 @@ export class City {
     rooftopUnits.castShadow = true
 
     const color = new THREE.Color()
-    const palette = [0xe4ded2, 0xc8d1d2, 0xb9c2c3, 0xd7d1c5, 0xaeb9c1]
+    const palette = [0xd9d2c5, 0xb9c2c1, 0xaeb7b9, 0xc9c0b1, 0x9daeb6, 0xe0d9ca, 0xb6aa9c]
     const used = [0, 0, 0]
     let windowIndex = 0
     let roofIndex = 0
@@ -140,13 +140,14 @@ export class City {
       for (let gz = -gridRadius; gz <= gridRadius; gz++) {
         if (Math.abs(gx) < 1 && Math.abs(gz) < 1) continue
         const seed = hash2(gx + 20, gz + 40)
-        if (seed < 0.08) continue
+        if (seed < 0.24) continue
 
-        const x = gx * 24 + (hash2(gx, gz + 1) - 0.5) * 3
-        const z = gz * 24 + (hash2(gx + 2, gz) - 0.5) * 3
-        const width = 8 + hash2(gx, gz) * 9
-        const depth = 8 + hash2(gz, gx) * 9
-        const height = 14 + hash2(gx * 3.1, gz * 2.7) * 64
+        // Offset each lot and leave more empty plots to avoid a rigid checkerboard.
+        const x = gx * 24 + (hash2(gx, gz + 1) - 0.5) * 9
+        const z = gz * 24 + (hash2(gx + 2, gz) - 0.5) * 9
+        const width = 6.5 + hash2(gx, gz) * 7
+        const depth = 6.5 + hash2(gz, gx) * 7
+        const height = 9 + Math.pow(hash2(gx * 3.1, gz * 2.7), 1.35) * 88
         const type = Math.floor(hash2(gx * 4.7, gz * 1.9) * buildingGeometries.length)
         const index = used[type]++
         const building = buildings[type]
@@ -157,7 +158,7 @@ export class City {
         dummy.updateMatrix()
         building.setMatrixAt(index, dummy.matrix)
         color.setHex(palette[Math.floor(seed * palette.length)])
-        const tone = 0.88 + hash2(gz, gx) * 0.18
+        const tone = 0.78 + hash2(gz, gx) * 0.32
         color.multiplyScalar(tone)
         building.setColorAt(index, color)
 
@@ -183,7 +184,7 @@ export class City {
           }
         }
 
-        if (hash2(x, z) > 0.18) {
+        if (hash2(x, z) > 0.34) {
           dummy.position.set(x + width * 0.18, height + 0.7, z - depth * 0.12)
           dummy.scale.set(width * 0.32, 1.4, depth * 0.28)
           dummy.rotation.set(0, hash2(z, x) * Math.PI, 0)
