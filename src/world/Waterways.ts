@@ -20,8 +20,8 @@ export class Waterways {
 
     this.group.add(this.makeRiver(terrain, water))
     for (const [x, z, radius] of [
-      [-180, -290, 42],
-      [90, 330, 54],
+      [-540, -870, 126],
+      [270, 990, 162],
     ]) {
       const lake = new THREE.Mesh(new THREE.CircleGeometry(radius, 56), water)
       lake.rotation.x = -Math.PI / 2
@@ -38,15 +38,15 @@ export class Waterways {
 
     for (let i = 0; i <= sections; i++) {
       const u = i / sections
-      const x = THREE.MathUtils.lerp(-570, 360, u)
-      const z = -200 + Math.sin(x * 0.006) * 65 + Math.sin(x * 0.013) * 38
+      const x = THREE.MathUtils.lerp(-1710, 1080, u)
+      const z = -600 + Math.sin(x * 0.002) * 195 + Math.sin(x * 0.0043333333) * 114
       const prevX = x - 1
       const nextX = x + 1
-      const prevZ = -200 + Math.sin(prevX * 0.006) * 65 + Math.sin(prevX * 0.013) * 38
-      const nextZ = -200 + Math.sin(nextX * 0.006) * 65 + Math.sin(nextX * 0.013) * 38
+      const prevZ = -600 + Math.sin(prevX * 0.002) * 195 + Math.sin(prevX * 0.0043333333) * 114
+      const nextZ = -600 + Math.sin(nextX * 0.002) * 195 + Math.sin(nextX * 0.0043333333) * 114
       const tangent = new THREE.Vector2(nextX - prevX, nextZ - prevZ).normalize()
       const side = new THREE.Vector2(-tangent.y, tangent.x)
-      const width = 8 + Math.sin(u * Math.PI * 12) * 2.2
+      const width = 24 + Math.sin(u * Math.PI * 12) * 6.6
       const surfaceY = terrain.getHeight(x, z) + 1.25
 
       for (let edge = 0; edge < 2; edge++) {
