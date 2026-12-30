@@ -63,8 +63,8 @@ export class CityRoads {
         start.clone().lerp(finish, 0.72).addScaledVector(normal, bend * 0.65),
         finish,
       ], false, 'centripetal')
-      addStrip(curve, 30, shoulder, 3.1)
-      addStrip(curve, 20, asphalt, 4.0)
+      addStrip(curve, 30, shoulder, 7.0)
+      addStrip(curve, 20, asphalt, 8.2)
 
       const dashCount = mobile ? 36 : 68
       for (let i = 0; i < dashCount; i++) {
@@ -72,7 +72,7 @@ export class CityRoads {
         const p = curve.getPoint(t)
         const tangent = curve.getTangent(t)
         const dash = new THREE.Mesh(new THREE.BoxGeometry(8, 0.055, 0.28), line)
-        dash.position.set(p.x, terrain.getHeight(p.x, p.z) + 4.15, p.z)
+        dash.position.set(p.x, terrain.getHeight(p.x, p.z) + 8.35, p.z)
         dash.rotation.y = -Math.atan2(tangent.z, tangent.x)
         this.group.add(dash)
       }
