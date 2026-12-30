@@ -28,6 +28,7 @@ export class Game {
   private input: Input
   private jet = new Jet()
   private terrain!: Terrain
+  private cities: City[] = []
   private ocean!: Ocean
   private clouds!: Clouds
   private particles!: ParticleSystem
@@ -44,8 +45,13 @@ export class Game {
   private running = false
   private bullets: Bullet[] = []
   private enemyBullets: Bullet[] = []
+  private missiles: Bullet[] = []
   private enemies: Enemy[] = []
   private fireCooldown = 0
+  private missileCooldown = 0
+  private cameraYaw = 0
+  private cameraPitch = 0
+  private crashTimer = 0
   private exhaustBuf: THREE.Vector3[] = []
   private mobile = false
   private camOffset = new THREE.Vector3(-8, 3.2, 0)
@@ -237,7 +243,7 @@ export class Game {
     this.scene.add(this.ocean.mesh)
 
     this.scene.add(new Waterways(this.terrain, this.mobile).group)
-    cityCenters.forEach((center, index) => {
+    this.cities = cityCenters.map((center, index) => {
       const isMainCity = index === 0
       const city = new City(
         this.terrain,
@@ -247,6 +253,7 @@ export class Game {
         index,
       )
       this.scene.add(city.group)
+      return city
     })
     this.scene.add(new CityRoads(this.terrain, cityCenters, this.mobile, cityCenters.map((_, index) => index === 0 ? 570 : 300)).group)
     const cityCenter = cityCenters[0]
@@ -323,6 +330,13 @@ export class Game {
   }
 
   private update(dt: number, t: number) {
+    if (this.crashTimer > 0) {
+      this.crashTimer -= dt
+      this.particles.update(dt)
+      this.updateHud(this.airspeed)
+      if (this.crashTimer <= 0) this.respawn()
+      return
+    }
     const inp = this.input.sample()
     const damp = (current: number, target: number, rate: number) =>
       current + (target - current) * (1 - Math.exp(-rate * dt))
@@ -361,6 +375,8 @@ export class Game {
 
     jet.position.addScaledVector(this.velocity, dt)
     jet.position.z = clamp(jet.position.z, -this.terrain.size * 0.46, this.terrain.size * 0.46)
+    // Buildings are solid collision volumes, not decorative scenery.
+    if (this.cities.some((city) => city.collidesSphere(jet.position, 3.6))) this.hp = 0
 
     // Terrain collision
     const ground = this.terrain.getHeight(jet.position.x, jet.position.z) + 2.5
@@ -394,6 +410,11 @@ export class Game {
 
     // Weapons
     this.fireCooldown -= dt
+    this.missileCooldown -= dt
+    if (inp.missile && this.missileCooldown <= 0) {
+      this.missileCooldown = 1.35
+      this.spawnMissile(forward)
+    }
     if (inp.fire && this.fireCooldown <= 0) {
       this.fireCooldown = 0.09
       this.spawnBullet(forward)
@@ -402,18 +423,20 @@ export class Game {
     }
 
     this.updateBullets(dt)
+    this.updateMissiles(dt)
     this.updateEnemies(dt, forward)
     this.updateEnemyBullets(dt)
     this.particles.update(dt)
 
     // Camera chase + look
-    const desiredCam = jet.localToWorld(
-      new THREE.Vector3(
-        this.camOffset.x,
-        this.camOffset.y + inp.lookY * 8,
-        this.camOffset.z + inp.lookX * 10,
-      ),
-    )
+    this.cameraYaw += inp.lookX
+    this.cameraPitch = clamp(this.cameraPitch + inp.lookY, -0.9, 0.9)
+    const orbitOffset = new THREE.Vector3(
+      this.camOffset.x,
+      this.camOffset.y + Math.sin(this.cameraPitch) * 10,
+      this.camOffset.z,
+    ).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.cameraYaw)
+    const desiredCam = jet.localToWorld(orbitOffset)
     this.camera.position.lerp(desiredCam, 1 - Math.exp(-dt * 6))
     const lookAt = jet.position.clone().add(forward.clone().multiplyScalar(12)).add(up.clone().multiplyScalar(1.2))
     this.camera.lookAt(lookAt)
@@ -424,7 +447,50 @@ export class Game {
     this.sunLight.target.updateMatrixWorld()
 
     this.updateHud(this.airspeed)
-    if (this.hp <= 0) this.respawn()
+    if (this.hp <= 0) this.beginPlayerExplosion()
+  }
+
+  private spawnMissile(forward: THREE.Vector3) {
+    const mesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.08, 0.34, 2.8, 8),
+      new THREE.MeshStandardMaterial({ color: 0xc8d2d8, metalness: 0.72, roughness: 0.34, emissive: 0x301008 }),
+    )
+    mesh.position.copy(this.jet.group.position).add(forward.clone().multiplyScalar(5))
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), forward)
+    this.scene.add(mesh)
+    this.missiles.push({ mesh, vel: forward.clone().multiplyScalar(185).addScaledVector(this.velocity, 0.25), life: 4.2 })
+  }
+
+  private updateMissiles(dt: number) {
+    for (let i = this.missiles.length - 1; i >= 0; i--) {
+      const missile = this.missiles[i]
+      missile.life -= dt
+      const target = this.enemies.filter((enemy) => enemy.alive)
+        .sort((a, b) => a.mesh.position.distanceToSquared(missile.mesh.position) - b.mesh.position.distanceToSquared(missile.mesh.position))[0]
+      if (target) {
+        const desired = target.mesh.position.clone().sub(missile.mesh.position).normalize().multiplyScalar(205)
+        missile.vel.lerp(desired, 1 - Math.exp(-dt * 2.8))
+      }
+      missile.mesh.position.addScaledVector(missile.vel, dt)
+      missile.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), missile.vel.clone().normalize())
+      let remove = missile.life <= 0
+      if (target && missile.mesh.position.distanceTo(target.mesh.position) < 6) {
+        if (target.hit(60)) {
+          this.score += 100
+          this.particles.explode(target.mesh.position, 1.8)
+        } else {
+          this.particles.explode(missile.mesh.position, 0.8)
+        }
+        remove = true
+      }
+      if (remove) {
+        if (missile.life <= 0) this.particles.explode(missile.mesh.position, 0.35)
+        this.scene.remove(missile.mesh)
+        missile.mesh.geometry.dispose()
+        ;(missile.mesh.material as THREE.Material).dispose()
+        this.missiles.splice(i, 1)
+      }
+    }
   }
 
   private spawnBullet(forward: THREE.Vector3) {
@@ -470,8 +536,8 @@ export class Game {
     for (const e of this.enemies) {
       e.update(dt, this.jet.group.position, playerForward, this.velocity)
       if (!e.alive) continue
-      if (e.mesh.position.distanceTo(this.jet.group.position) < 4) {
-        this.hp -= 4 * dt
+      if (e.mesh.position.distanceTo(this.jet.group.position) < 4.5) {
+        this.hp = 0
       }
       const shot = e.fireAt(this.jet.group.position, this.velocity)
       if (shot) this.spawnEnemyBullet(shot.origin, shot.direction)
@@ -500,15 +566,16 @@ export class Game {
 
   private spawnEnemyBullet(origin: THREE.Vector3, direction: THREE.Vector3) {
     const mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.34, 8, 8),
-      new THREE.MeshBasicMaterial({ color: 0xff653d }),
+      new THREE.CylinderGeometry(0.07, 0.38, 2.7, 8),
+      new THREE.MeshStandardMaterial({ color: 0xd4d9dc, metalness: 0.62, roughness: 0.4, emissive: 0x3b1007 }),
     )
     mesh.position.copy(origin)
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction)
     this.scene.add(mesh)
     this.enemyBullets.push({
       mesh,
       vel: direction.multiplyScalar(110),
-      life: 1.2,
+      life: 4.0,
     })
   }
 
@@ -516,10 +583,13 @@ export class Game {
     for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
       const bullet = this.enemyBullets[i]
       bullet.life -= dt
+      const seek = this.jet.group.position.clone().sub(bullet.mesh.position).normalize().multiplyScalar(138)
+      bullet.vel.lerp(seek, 1 - Math.exp(-dt * 1.4))
       bullet.mesh.position.addScaledVector(bullet.vel, dt)
-      if (bullet.mesh.position.distanceTo(this.jet.group.position) < 3.2) {
-        this.hp -= 4
-        this.particles.explode(bullet.mesh.position, 0.35)
+      bullet.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), bullet.vel.clone().normalize())
+      if (bullet.mesh.position.distanceTo(this.jet.group.position) < 4.2) {
+        this.hp -= 22
+        this.particles.explode(bullet.mesh.position, 0.8)
         bullet.life = 0
       }
       if (bullet.life <= 0) {
@@ -593,7 +663,17 @@ export class Game {
     }
   }
 
+  private beginPlayerExplosion() {
+    if (this.crashTimer > 0 || !this.jet.group.visible) return
+    this.crashTimer = 2.25
+    this.jet.group.visible = false
+    this.particles.explode(this.jet.group.position, 4.2)
+    this.particles.explode(this.jet.group.position.clone().add(new THREE.Vector3(0, 1.5, 0)), 2.0)
+  }
+
   private respawn() {
+    this.jet.group.visible = true
+    this.crashTimer = 0
     this.hp = 100
     this.jet.group.position.set(-40, 100, 0)
     this.jet.group.rotation.set(0, 0, 0)
@@ -601,6 +681,8 @@ export class Game {
     this.airspeed = 40
     this.verticalVelocity = 0
     this.heading = 0
+    this.cameraYaw = 0
+    this.cameraPitch = 0
     this.throttle = 0.65
     this.score = Math.max(0, this.score - 200)
     for (const enemyBullet of this.enemyBullets) {
@@ -609,6 +691,12 @@ export class Game {
       ;(enemyBullet.mesh.material as THREE.Material).dispose()
     }
     this.enemyBullets = []
+    for (const missile of this.missiles) {
+      this.scene.remove(missile.mesh)
+      missile.mesh.geometry.dispose()
+      ;(missile.mesh.material as THREE.Material).dispose()
+    }
+    this.missiles = []
     for (const enemy of this.enemies) this.removeEnemy(enemy)
     this.enemies = []
     this.spawnEnemies()
