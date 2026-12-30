@@ -179,12 +179,6 @@ function engine(
   return { flames: [flame], glows: [glow], exhaustPoints: [exhaust] }
 }
 
-function ring(group: THREE.Group, x: number, y: number, z: number, radius: number, thickness: number, mat: THREE.Material) {
-  const mesh = add(group, new THREE.TorusGeometry(radius, thickness, 8, 32), mat)
-  mesh.position.set(x, y, z)
-  return mesh
-}
-
 function emblem(group: THREE.Group, x: number, y: number, z: number, outer: number, inner: number) {
   const layers: [number, number][] = [[0.34, outer], [0.23, 0xa7afb5], [0.12, inner]]
   for (const [radius, color] of layers) {
@@ -242,6 +236,7 @@ function addLandingGear(group: THREE.Group, design: JetDesign) {
   gear.name = 'gear'
   const white = paint(0xc7c9c6)
   const tyre = material({ color: 0x151515, metalness: 0, roughness: 0.85 })
+  const metal = material({ color: 0x8b8580, metalness: 0.35, roughness: 0.35 })
   const noseZ = design === 'kestrel' ? 2.3 : design === 'wraith' ? 2.5 : 2.6
   for (const [x, z, radius] of [[0, noseZ, 0.22], [0.85, -0.9, 0.3], [-0.85, -0.9, 0.3]] as [number, number, number][]) {
     const top = -0.25
