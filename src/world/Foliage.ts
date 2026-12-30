@@ -2,135 +2,116 @@ import * as THREE from 'three'
 import { hash2, fbm2 } from '../utils/noise'
 import type { Terrain } from './Terrain'
 
-/** GPU-friendly instanced procedural trees / scrub. */
+/** Instanced woodland, alpine conifers and mountain rock outcrops. */
 export class Foliage {
   readonly group = new THREE.Group()
 
   constructor(
     terrain: Terrain,
     count = 900,
-    cityCenter = new THREE.Vector3(180, 0, 120),
+    cityCenters: THREE.Vector3[] = [new THREE.Vector3(180, 0, 120)],
   ) {
     this.group.name = 'proceduralFoliage'
-    this.scatter(terrain, count, cityCenter)
+    this.scatter(terrain, count, cityCenters)
   }
 
-  private scatter(terrain: Terrain, count: number, cityCenter: THREE.Vector3) {
-    const trunkGeo = new THREE.CylinderGeometry(0.15, 0.28, 1, 5)
+  private scatter(terrain: Terrain, count: number, cityCenters: THREE.Vector3[]) {
+    const trunkGeo = new THREE.CylinderGeometry(0.13, 0.3, 1, 6)
     trunkGeo.translate(0, 0.5, 0)
-    const canopyGeo = new THREE.ConeGeometry(1, 2.2, 6)
-    canopyGeo.translate(0, 1.6, 0)
-    const broadleafGeo = new THREE.SphereGeometry(1, 8, 6)
-    broadleafGeo.translate(0, 1.45, 0)
-
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3424, roughness: 0.9, metalness: 0.05 })
-    const canopyMat = new THREE.MeshStandardMaterial({
-      color: 0x2f6b38,
-      roughness: 0.85,
-      metalness: 0.05,
-      flatShading: true,
-    })
-
+    const pineGeo = new THREE.ConeGeometry(1, 2.8, 7)
+    pineGeo.translate(0, 1.75, 0)
+    const broadGeo = new THREE.SphereGeometry(1, 9, 7)
+    broadGeo.translate(0, 1.55, 0)
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x493326, roughness: 0.96 })
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x285b31, roughness: 0.92, flatShading: true })
     const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, count)
-    const pines = new THREE.InstancedMesh(canopyGeo, canopyMat, count)
-    const broadleaves = new THREE.InstancedMesh(broadleafGeo, canopyMat, count)
-    trunks.castShadow = true
-    pines.castShadow = true
-    broadleaves.castShadow = true
+    const pines = new THREE.InstancedMesh(pineGeo, leafMat, count)
+    const broadleaves = new THREE.InstancedMesh(broadGeo, leafMat, count)
+    trunks.castShadow = pines.castShadow = broadleaves.castShadow = true
 
+    // Groves now cover both lowlands and the high mountain belts, not just the west.
+    const groves: [number, number, number][] = [
+      [-5200,-4700,1250],[-3900,-2500,1200],[-5000,400,1350],[-3900,3000,1250],
+      [-2500,5100,1250],[-1800,-5200,1100],[-900,-3000,1150],[-700,4200,1350],
+      [800,-5200,1250],[1500,3000,1200],[2600,-1600,1250],[3300,5000,1200],
+      [4700,-4200,1400],[5200,1300,1350],[5000,4700,1250],[0,1600,950],
+      [-3000,1000,1050],[2600,4000,1100],[4000,-500,1100],[-5200,5200,1100],
+    ]
     const dummy = new THREE.Object3D()
     const color = new THREE.Color()
-    let placed = 0
-    let pineCount = 0
-    let broadleafCount = 0
+    let placed = 0, pineCount = 0, broadCount = 0
     let attempts = 0
-    // Broad forest regions spread across the expanded map, with overlapping
-    // groves to create continuous woodland rather than isolated tree patches.
-    const groves = [
-      [-3900, -3600], [-3300, 900], [-2700, 3900],
-      [-1800, -2400], [-900, 3000], [-300, -4500],
-      [900, -3300], [1500, 2400], [2400, -900],
-      [3300, 3600], [4200, -2700], [4800, 1200],
-      [-4500, 2400], [600, 4500], [3900, 900],
-      [-2400, 0], [2100, -4200], [4500, 4200],
-    ]
-
-    while (placed < count && attempts < count * 8) {
+    while (placed < count && attempts < count * 16) {
       attempts++
-      const x = (hash2(attempts * 0.17, placed * 0.31) - 0.5) * terrain.size * 0.85
-      const z = (hash2(placed * 0.23, attempts * 0.11) - 0.5) * terrain.size * 0.85
-      // Concentrate woodland into groves and leave a buffer around the city.
-      if (x > 450) continue
-      if (Math.hypot(x - cityCenter.x, z - cityCenter.z) < 495) continue
-
-      const h = terrain.getHeight(x, z)
-      if (h < 2 || h > 55) continue
-      const density = fbm2(x * 0.02, z * 0.02)
-      let groveStrength = 0
-      for (const [gx, gz] of groves) {
-        groveStrength = Math.max(groveStrength, 1 - Math.hypot(x - gx, z - gz) / 720)
-      }
-      if (density < 0.24 && groveStrength < 0.38) continue
-
-      const scale = 0.9 + hash2(x, z) * 2.6
-      const rot = hash2(z, x) * Math.PI * 2
-
-      dummy.position.set(x, h, z)
-      dummy.scale.set(scale * 0.7, scale, scale * 0.7)
-      dummy.rotation.set(0, rot, 0)
+      const x = (hash2(attempts * 0.173, placed * 0.317) - 0.5) * terrain.size * 0.94
+      const z = (hash2(placed * 0.237, attempts * 0.113) - 0.5) * terrain.size * 0.94
+      if (cityCenters.some(c => Math.hypot(x-c.x,z-c.z) < 650)) continue
+      const h = terrain.getHeight(x,z)
+      if (h < 1.5 || h > 118) continue
+      const density = fbm2(x * 0.012, z * 0.012)
+      let grove = 0
+      for (const [gx,gz,r] of groves) grove = Math.max(grove, 1 - Math.hypot(x-gx,z-gz)/r)
+      const mountainBoost = THREE.MathUtils.smoothstep(h, 30, 85)
+      if (grove < 0.06 && density < 0.28 + mountainBoost * 0.12) continue
+      // Higher elevations carry thinner, darker conifers; valleys hold fuller trees.
+      const scale = (1.15 + hash2(x,z) * 2.5) * (h > 72 ? 0.82 : 1.15)
+      dummy.position.set(x,h,z)
+      dummy.scale.set(scale * 0.72,scale,scale * 0.72)
+      dummy.rotation.set(0,hash2(z,x)*Math.PI*2,0)
       dummy.updateMatrix()
-      trunks.setMatrixAt(placed, dummy.matrix)
-
-      dummy.scale.set(scale, scale, scale)
+      trunks.setMatrixAt(placed,dummy.matrix)
+      dummy.scale.set(scale,scale,scale)
       dummy.updateMatrix()
-      const green = 0.35 + hash2(x * 2, z * 2) * 0.4
-      color.setRGB(0.12 + green * 0.15, 0.35 + green * 0.45, 0.12 + green * 0.1)
-      if (hash2(x * 0.7, z * 0.7) > 0.48) {
-        broadleaves.setMatrixAt(broadleafCount, dummy.matrix)
-        broadleaves.setColorAt(broadleafCount++, color)
+      const variation = 0.72 + hash2(x*2,z*2)*0.58
+      color.setRGB((h>72?0.09:0.12)*variation,(h>72?0.25:0.34)*variation,(h>72?0.12:0.13)*variation)
+      if (h > 72 || hash2(x*0.7,z*0.7) < 0.57) {
+        pines.setMatrixAt(pineCount,dummy.matrix); pines.setColorAt(pineCount++,color)
       } else {
-        pines.setMatrixAt(pineCount, dummy.matrix)
-        pines.setColorAt(pineCount++, color)
+        broadleaves.setMatrixAt(broadCount,dummy.matrix); broadleaves.setColorAt(broadCount++,color)
       }
       placed++
     }
+    trunks.count=placed; pines.count=pineCount; broadleaves.count=broadCount
+    trunks.instanceMatrix.needsUpdate=true; pines.instanceMatrix.needsUpdate=true; broadleaves.instanceMatrix.needsUpdate=true
+    if(pines.instanceColor) pines.instanceColor.needsUpdate=true
+    if(broadleaves.instanceColor) broadleaves.instanceColor.needsUpdate=true
+    this.group.add(trunks,pines,broadleaves)
 
-    trunks.count = placed
-    pines.count = pineCount
-    broadleaves.count = broadleafCount
-    trunks.instanceMatrix.needsUpdate = true
-    pines.instanceMatrix.needsUpdate = true
-    broadleaves.instanceMatrix.needsUpdate = true
-    if (pines.instanceColor) pines.instanceColor.needsUpdate = true
-    if (broadleaves.instanceColor) broadleaves.instanceColor.needsUpdate = true
-
-    this.group.add(trunks)
-    this.group.add(pines, broadleaves)
-
-    // Low scrub bushes (billboard-ish cones)
-    const scrubCount = Math.floor(count * 0.8)
-    const scrub = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(0.8, 5, 4),
-      new THREE.MeshStandardMaterial({ color: 0x3d6a32, roughness: 0.95, flatShading: true }),
-      scrubCount,
-    )
-    let s = 0
-    for (let i = 0; i < scrubCount * 4 && s < scrubCount; i++) {
-      const x = (hash2(i * 1.9, 7.2) - 0.5) * terrain.size * 0.8
-      const z = (hash2(3.3, i * 2.1) - 0.5) * terrain.size * 0.8
-      if (x > 420) continue
-      if (Math.hypot(x - cityCenter.x, z - cityCenter.z) < 165) continue
-      const h = terrain.getHeight(x, z)
-      if (h < 1 || h > 35) continue
-      const sc = 0.4 + hash2(i, x) * 1.1
-      dummy.position.set(x, h + sc * 0.3, z)
-      dummy.scale.set(sc, sc * 0.6, sc)
-      dummy.rotation.set(0, hash2(z, i) * 6, 0)
-      dummy.updateMatrix()
-      scrub.setMatrixAt(s++, dummy.matrix)
+    // Visible rocky ledges and boulders break up bare mountain slopes.
+    const rockCount = Math.max(500, Math.floor(count * 0.16))
+    const rockGeo = new THREE.DodecahedronGeometry(1, 0)
+    const rocks = new THREE.InstancedMesh(rockGeo,new THREE.MeshStandardMaterial({color:0x77736b,roughness:1,flatShading:true}),rockCount)
+    rocks.castShadow=true; rocks.receiveShadow=true
+    let rockIndex=0
+    for(let i=0;i<rockCount*12 && rockIndex<rockCount;i++){
+      const x=(hash2(i*1.71,91)-0.5)*terrain.size*0.94
+      const z=(hash2(17,i*2.13)-0.5)*terrain.size*0.94
+      const h=terrain.getHeight(x,z)
+      if(h<34 || h>145 || cityCenters.some(c=>Math.hypot(x-c.x,z-c.z)<700)) continue
+      const s=1.8+hash2(i,x)*7.5
+      dummy.position.set(x,h+s*0.12,z)
+      dummy.scale.set(s*(0.7+hash2(z,i)),s*(0.45+hash2(i,z)*0.45),s*(0.7+hash2(x,z)))
+      dummy.rotation.set(hash2(i,2)*0.5,hash2(z,x)*6,hash2(3,i)*0.35)
+      dummy.updateMatrix(); rocks.setMatrixAt(rockIndex++,dummy.matrix)
     }
-    scrub.count = s
-    scrub.instanceMatrix.needsUpdate = true
+    rocks.count=rockIndex; rocks.instanceMatrix.needsUpdate=true
+    this.group.add(rocks)
+
+    // Low scrub is concentrated in open foothills, leaving the canopy readable.
+    const scrubCount=Math.floor(count*0.28)
+    const scrub=new THREE.InstancedMesh(new THREE.SphereGeometry(0.8,6,5),
+      new THREE.MeshStandardMaterial({color:0x3b6333,roughness:1,flatShading:true}),scrubCount)
+    let scrubIndex=0
+    for(let i=0;i<scrubCount*8 && scrubIndex<scrubCount;i++){
+      const x=(hash2(i*1.9,7.2)-0.5)*terrain.size*0.9
+      const z=(hash2(3.3,i*2.1)-0.5)*terrain.size*0.9
+      if(cityCenters.some(c=>Math.hypot(x-c.x,z-c.z)<560)) continue
+      const h=terrain.getHeight(x,z); if(h<1 || h>48) continue
+      const s=0.45+hash2(i,x)*1.0
+      dummy.position.set(x,h+s*0.25,z); dummy.scale.set(s,s*0.65,s)
+      dummy.rotation.set(0,hash2(z,i)*6,0); dummy.updateMatrix(); scrub.setMatrixAt(scrubIndex++,dummy.matrix)
+    }
+    scrub.count=scrubIndex; scrub.instanceMatrix.needsUpdate=true
     this.group.add(scrub)
   }
 }
