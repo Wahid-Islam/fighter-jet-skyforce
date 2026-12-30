@@ -63,34 +63,46 @@ export class City {
       this.group.add(mesh)
     }
 
-    // A few winding arterial roads form the city's backbone; local streets branch
-    // off them and join a loose perimeter loop instead of a rigid square grid.
+    // A legible street plan: a connected, gently curved grid of avenues and
+    // neighbourhood streets. Every segment shares exact junction coordinates,
+    // so intersections meet instead of looking like unrelated road fragments.
     const edge = gridRadius * 24 - 18
-    const arterialPaths = [
-      [new THREE.Vector3(-edge, 0, -edge * 0.18), new THREE.Vector3(-edge * 0.55, 0, -edge * 0.12), new THREE.Vector3(-edge * 0.12, 0, 8), new THREE.Vector3(edge * 0.38, 0, edge * 0.08), new THREE.Vector3(edge, 0, edge * 0.22)],
-      [new THREE.Vector3(-edge * 0.18, 0, -edge), new THREE.Vector3(-edge * 0.12, 0, -edge * 0.52), new THREE.Vector3(12, 0, -edge * 0.08), new THREE.Vector3(edge * 0.1, 0, edge * 0.42), new THREE.Vector3(edge * 0.2, 0, edge)],
-      [new THREE.Vector3(-edge, 0, edge * 0.52), new THREE.Vector3(-edge * 0.42, 0, edge * 0.32), new THREE.Vector3(0, 0, edge * 0.46), new THREE.Vector3(edge * 0.48, 0, edge * 0.34), new THREE.Vector3(edge, 0, edge * 0.5)],
-    ]
-    for (const path of arterialPaths) {
-      addRoad(path, 12, shoulderMat)
-      addRoad(path, 8.5, roadMat)
+    const streetLines = [-edge, -edge * 0.72, -edge * 0.44, -edge * 0.16, edge * 0.16, edge * 0.44, edge * 0.72, edge]
+    const arterialPaths: THREE.Vector3[][] = []
+    const localPaths: [number, number][][] = []
+    const addConnectedStreet = (horizontal: boolean, fixed: number, from: number, to: number, bend: number) => {
+      const mid = (from + to) * 0.5
+      const points = horizontal
+        ? [new THREE.Vector3(from, 0, fixed), new THREE.Vector3(mid, 0, fixed + bend), new THREE.Vector3(to, 0, fixed)]
+        : [new THREE.Vector3(fixed, 0, from), new THREE.Vector3(fixed + bend, 0, mid), new THREE.Vector3(fixed, 0, to)]
+      const isArterial = Math.abs(fixed) < edge * 0.2
+      if (isArterial) arterialPaths.push(points)
+      else localPaths.push(points.map(p => [p.x, p.z]))
     }
-
-    // Curved neighborhood streets branch off the main routes and reconnect.
-    const localPaths = [
-      [[-edge * 0.78, -edge * 0.58], [-edge * 0.55, -edge * 0.42], [-edge * 0.36, -edge * 0.24], [-edge * 0.12, -edge * 0.20]],
-      [[-edge * 0.62, edge * 0.12], [-edge * 0.42, edge * 0.02], [-edge * 0.20, edge * 0.16], [edge * 0.02, edge * 0.24]],
-      [[-edge * 0.48, edge * 0.72], [-edge * 0.28, edge * 0.58], [-edge * 0.08, edge * 0.68], [edge * 0.16, edge * 0.78]],
-      [[edge * 0.12, -edge * 0.78], [edge * 0.30, -edge * 0.58], [edge * 0.48, -edge * 0.48], [edge * 0.72, -edge * 0.42]],
-      [[edge * 0.18, -edge * 0.12], [edge * 0.36, -edge * 0.02], [edge * 0.52, edge * 0.12], [edge * 0.78, edge * 0.18]],
-      [[edge * 0.18, edge * 0.52], [edge * 0.36, edge * 0.44], [edge * 0.55, edge * 0.56], [edge * 0.78, edge * 0.72]],
-      [[-edge * 0.82, -edge * 0.02], [-edge * 0.62, -edge * 0.18], [-edge * 0.48, -edge * 0.34], [-edge * 0.30, -edge * 0.48]],
-      [[edge * 0.02, edge * 0.82], [-edge * 0.08, edge * 0.62], [edge * 0.04, edge * 0.42], [edge * 0.20, edge * 0.28]],
-    ]
+    for (let row = 0; row < streetLines.length; row++) {
+      const z = streetLines[row]
+      for (let col = 0; col < streetLines.length - 1; col++) {
+        const x0 = streetLines[col], x1 = streetLines[col + 1]
+        const bend = Math.sin((row + 1) * 1.7 + col * 0.9) * 8
+        addConnectedStreet(true, z, x0, x1, bend)
+      }
+    }
+    for (let col = 0; col < streetLines.length; col++) {
+      const x = streetLines[col]
+      for (let row = 0; row < streetLines.length - 1; row++) {
+        const z0 = streetLines[row], z1 = streetLines[row + 1]
+        const bend = Math.sin((col + 2) * 1.3 + row * 1.1) * 8
+        addConnectedStreet(false, x, z0, z1, bend)
+      }
+    }
+    for (const path of arterialPaths) {
+      addRoad(path, 15, shoulderMat)
+      addRoad(path, 10.5, roadMat)
+    }
     for (const path of localPaths) {
       const points = path.map(([x, z]) => new THREE.Vector3(x, 0, z))
-      addRoad(points, 6.5, shoulderMat)
-      addRoad(points, 4.2, roadMat)
+      addRoad(points, 9, shoulderMat)
+      addRoad(points, 5.8, roadMat)
     }
 
     // Use the actual curved street splines for both road clearance and
@@ -254,7 +266,7 @@ export class City {
         const width = 5.5 + cityHash(gx, gz) * 8
         const depth = 5.5 + cityHash(gz, gx) * 8
         const nearestRoad = closestRoadPoint(x, z)
-        const roadClearance = nearestRoad.roadWidth * 0.5 + Math.max(width, depth) * 0.5 + 4.5
+        const roadClearance = nearestRoad.roadWidth * 0.5 + Math.max(width, depth) * 0.5 + 8
         // Lots overlapping the road reserve remain open green verges / junction space.
         if (nearestRoad.distance < roadClearance) continue
         addDriveway(x, z, width, depth)
