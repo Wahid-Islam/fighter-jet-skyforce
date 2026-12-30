@@ -324,10 +324,11 @@ export class City {
         dummy.updateMatrix()
         building.setMatrixAt(index, dummy.matrix)
         // Keep a lightweight spatial index for real aircraft/building collisions.
-        const extent = type === 1 ? Math.max(width, depth) * 0.5 : 0
+        const halfX = type === 1 ? Math.max(width, depth) * 0.5 : width * 0.5
+        const halfZ = type === 1 ? Math.max(width, depth) * 0.5 : depth * 0.5
         const bounds = new THREE.Box3(
-          new THREE.Vector3(x - (width * 0.5 + extent), 0, z - (depth * 0.5 + extent)),
-          new THREE.Vector3(x + (width * 0.5 + extent), height, z + (depth * 0.5 + extent)),
+          new THREE.Vector3(x - halfX, 0, z - halfZ),
+          new THREE.Vector3(x + halfX, height, z + halfZ),
         )
         const cellSize = 96
         const minCellX = Math.floor(bounds.min.x / cellSize)
