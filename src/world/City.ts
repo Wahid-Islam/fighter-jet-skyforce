@@ -47,8 +47,8 @@ export class City {
         const p = curve.getPoint(t)
         const tangent = curve.getTangent(t).normalize()
         const side = new THREE.Vector3(-tangent.z, 0, tangent.x)
-        positions.push(p.x + side.x * width * 0.5, 0.035, p.z + side.z * width * 0.5)
-        positions.push(p.x - side.x * width * 0.5, 0.035, p.z - side.z * width * 0.5)
+        positions.push(p.x + side.x * width * 0.5, 0.9, p.z + side.z * width * 0.5)
+        positions.push(p.x - side.x * width * 0.5, 0.9, p.z - side.z * width * 0.5)
         if (i < segments) {
           const a = i * 2
           indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3)
@@ -144,10 +144,10 @@ export class City {
       const sideZ = ux * 1.35
       const base = drivewayPositions.length / 3
       drivewayPositions.push(
-        startX + sideX, 0.16, startZ + sideZ,
-        startX - sideX, 0.16, startZ - sideZ,
-        road.x - sideX, 0.16, road.z - sideZ,
-        road.x + sideX, 0.16, road.z + sideZ,
+        startX + sideX, 0.96, startZ + sideZ,
+        startX - sideX, 0.96, startZ - sideZ,
+        road.x - sideX, 0.96, road.z - sideZ,
+        road.x + sideX, 0.96, road.z + sideZ,
       )
       drivewayIndices.push(base, base + 2, base + 1, base, base + 3, base + 2)
     }
