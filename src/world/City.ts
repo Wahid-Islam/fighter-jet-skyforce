@@ -102,22 +102,28 @@ export class City {
         width: 4.2,
       })),
     ]
+    const roadSamples = roadCurves.map((road) => ({
+      width: road.width,
+      samples: Array.from({ length: 121 }, (_, i) => {
+        const t = i / 120
+        return { point: road.curve.getPoint(t), tangent: road.curve.getTangent(t).normalize() }
+      }),
+    }))
     const closestRoadPoint = (x: number, z: number) => {
       let bestDistanceSq = Infinity
       let bestPoint = new THREE.Vector3()
       let bestTangent = new THREE.Vector3(1, 0, 0)
       let bestWidth = 4.2
-      for (const road of roadCurves) {
+      for (const road of roadSamples) {
         // Dense spline sampling makes the access point land on the visible road,
         // rather than on an imaginary straight line between its control points.
-        for (let i = 0; i <= 120; i++) {
-          const t = i / 120
-          const point = road.curve.getPoint(t)
+        for (const sample of road.samples) {
+          const point = sample.point
           const distanceSq = (x - point.x) ** 2 + (z - point.z) ** 2
           if (distanceSq < bestDistanceSq) {
             bestDistanceSq = distanceSq
             bestPoint.copy(point)
-            bestTangent.copy(road.curve.getTangent(t)).normalize()
+            bestTangent.copy(sample.tangent)
             bestWidth = road.width
           }
         }
@@ -131,7 +137,7 @@ export class City {
       const dx = road.x - x
       const dz = road.z - z
       const distance = Math.hypot(dx, dz)
-      if (distance < 0.01) return
+      if (distance < 0.01 || distance > 58) return
       const ux = dx / distance
       const uz = dz / distance
       const halfExtent = Math.abs(ux) * width * 0.5 + Math.abs(uz) * depth * 0.5
