@@ -7,6 +7,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="theme-color" content="#0a1628" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="./manifest.webmanifest" />
     <title>SkyForce — Fighter Jet</title>
   </head>
   <body>
@@ -29,6 +31,7 @@
             <span class="label">SCORE</span>
             <span class="value" id="score-val">0</span>
           </div>
+          <button type="button" id="btn-fullscreen" aria-label="Enter fullscreen">⛶ FULL</button>
         </div>
         <div id="crosshair"></div>
         <div id="radar-wrap" aria-label="Enemy radar. The top of the radar points toward the jet's nose.">
