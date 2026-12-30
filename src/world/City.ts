@@ -6,14 +6,17 @@ import type { Terrain } from './Terrain'
 export class City {
   readonly group = new THREE.Group()
   private gridRadius = 24
+  private citySeed = 0
 
   constructor(
     terrain: Terrain,
     center = new THREE.Vector3(180, 0, 120),
     cityScale = 1,
     gridRadius = 24,
+    citySeed = 0,
   ) {
     this.gridRadius = gridRadius
+    this.citySeed = citySeed
     this.group.scale.setScalar(cityScale)
     this.group.position.set(center.x, terrain.getHeight(center.x, center.z), center.z)
     this.group.name = 'proceduralCity'
@@ -22,6 +25,7 @@ export class City {
 
   private build() {
     const gridRadius = this.gridRadius
+    const cityHash = (a: number, b: number) => cityHash(a + this.citySeed * 37.17, b - this.citySeed * 19.73)
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(1290, 1290),
       new THREE.MeshStandardMaterial({ color: 0x64705c, roughness: 0.96 }),
@@ -146,7 +150,13 @@ export class City {
     roofTanks.castShadow = true
 
     const color = new THREE.Color()
-    const palette = [0xd9d2c5, 0xb9c2c1, 0xaeb7b9, 0xc9c0b1, 0x9daeb6, 0xe0d9ca, 0xb6aa9c]
+    const palettes = [
+      [0xd9d2c5, 0xb9c2c1, 0xaeb7b9, 0xc9c0b1, 0x9daeb6, 0xe0d9ca, 0xb6aa9c, 0xc58f67, 0x8eaaa0, 0xe0c58f],
+      [0xd8bfa4, 0xb77d5e, 0xe0d4c1, 0x9d6f59, 0xc6a27e, 0xe7d6b8, 0x8e8f85, 0x6f9a91, 0xc5b2a0, 0xd9a878],
+      [0x9eafb5, 0xc4cbd0, 0x788f9c, 0xd1c8b8, 0xa7b7a5, 0xe0ded2, 0x9b9b91, 0xb7a2a0, 0xd6c1a4, 0x7c9d9a],
+      [0xc9bda5, 0xa3a99a, 0x8b9a8e, 0xd7c9b2, 0xb4a38e, 0x9da9a8, 0xe1d7c5, 0x879b83, 0xc6a98b, 0xb8c1b4],
+    ]
+    const palette = palettes[this.citySeed % palettes.length]
     const used = [0, 0, 0]
     let windowIndex = 0
     let roofIndex = 0
@@ -156,26 +166,26 @@ export class City {
     for (let gx = -gridRadius; gx <= gridRadius; gx++) {
       for (let gz = -gridRadius; gz <= gridRadius; gz++) {
         if (Math.abs(gx) < 1 && Math.abs(gz) < 1) continue
-        const seed = hash2(gx + 20, gz + 40)
+        const seed = cityHash(gx + 20, gz + 40)
         if (seed < 0.24) continue
 
         // Offset each lot and leave more empty plots to avoid a rigid checkerboard.
-        const x = gx * 24 + (hash2(gx, gz + 1) - 0.5) * 9
-        const z = gz * 24 + (hash2(gx + 2, gz) - 0.5) * 9
-        const width = 6.5 + hash2(gx, gz) * 7
-        const depth = 6.5 + hash2(gz, gx) * 7
-        const height = 9 + Math.pow(hash2(gx * 3.1, gz * 2.7), 1.35) * 88
-        const type = Math.floor(hash2(gx * 4.7, gz * 1.9) * buildingGeometries.length)
+        const x = gx * 24 + (cityHash(gx, gz + 1) - 0.5) * 9
+        const z = gz * 24 + (cityHash(gx + 2, gz) - 0.5) * 9
+        const width = 5.5 + cityHash(gx, gz) * 8
+        const depth = 5.5 + cityHash(gz, gx) * 8
+        const height = 8 + Math.pow(cityHash(gx * 3.1, gz * 2.7), 1.15 + (this.citySeed % 3) * 0.12) * (72 + (this.citySeed % 4) * 17)
+        const type = Math.floor(cityHash(gx * 4.7, gz * 1.9) * buildingGeometries.length)
         const index = used[type]++
         const building = buildings[type]
 
         dummy.position.set(x, 0, z)
         dummy.scale.set(width, height, depth)
-        dummy.rotation.set(0, type === 1 ? hash2(z, x) * Math.PI : 0, 0)
+        dummy.rotation.set(0, type === 1 ? cityHash(z, x) * Math.PI : 0, 0)
         dummy.updateMatrix()
         building.setMatrixAt(index, dummy.matrix)
         color.setHex(palette[Math.floor(seed * palette.length)])
-        const tone = 0.78 + hash2(gz, gx) * 0.32
+        const tone = 0.78 + cityHash(gz, gx) * 0.32
         color.multiplyScalar(tone)
         building.setColorAt(index, color)
 
@@ -187,7 +197,7 @@ export class City {
             const count = Math.min(columns, Math.max(2, Math.floor(across / 2.2)))
             for (let row = 0; row < floors; row++) {
               for (let column = 0; column < count; column++) {
-                if (windowIndex >= windowCapacity || hash2(seed + side * 4 + row, column + gz) < 0.14) continue
+                if (windowIndex >= windowCapacity || cityHash(seed + side * 4 + row, column + gz) < 0.14) continue
                 const offset = (column - (count - 1) / 2) * (across / count)
                 const u = (side === 0 || side === 1) ? offset : (side === 2 ? width / 2 + 0.025 : -width / 2 - 0.025)
                 const v = (side === 0 ? depth / 2 + 0.025 : side === 1 ? -depth / 2 - 0.025 : offset)
@@ -211,7 +221,7 @@ export class City {
             dummy.scale.set(width * 0.88, 0.16, 0.42)
             dummy.rotation.set(0, 0, 0); dummy.updateMatrix()
             facadeDetails.setMatrixAt(detailIndex++, dummy.matrix)
-            if (hash2(gx + floor, gz) > 0.48) {
+            if (cityHash(gx + floor, gz) > 0.48) {
               dummy.position.set(x, y + 0.45, z + depth * 0.5 + 0.34)
               dummy.scale.set(width * 0.42, 0.12, 0.72)
               dummy.updateMatrix()
@@ -219,7 +229,7 @@ export class City {
             }
           }
           // A small rooftop water tank / service cylinder on many buildings.
-          if (hash2(gx * 2, gz * 3) > 0.45 && tankIndex < blockCount) {
+          if (cityHash(gx * 2, gz * 3) > 0.45 && tankIndex < blockCount) {
             dummy.position.set(x - width * 0.2, height + 1.1, z + depth * 0.16)
             dummy.scale.set(1.15, 2.2, 1.15)
             dummy.rotation.set(0, 0, 0); dummy.updateMatrix()
@@ -227,10 +237,10 @@ export class City {
           }
         }
 
-        if (hash2(x, z) > 0.34) {
+        if (cityHash(x, z) > 0.34) {
           dummy.position.set(x + width * 0.18, height + 0.7, z - depth * 0.12)
           dummy.scale.set(width * 0.32, 1.4, depth * 0.28)
-          dummy.rotation.set(0, hash2(z, x) * Math.PI, 0)
+          dummy.rotation.set(0, cityHash(z, x) * Math.PI, 0)
           dummy.updateMatrix()
           rooftopUnits.setMatrixAt(roofIndex++, dummy.matrix)
         }
