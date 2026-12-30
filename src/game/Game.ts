@@ -249,7 +249,7 @@ export class Game {
     const cityCenter = cityCenters[0]
 
     const foliageCount = this.mobile ? 9000 : 32400
-    this.scene.add(new Foliage(this.terrain, foliageCount, cityCenter).group)
+    this.scene.add(new Foliage(this.terrain, foliageCount, cityCenters).group)
 
     this.clouds = new Clouds(this.mobile ? 0.25 : 0.45)
     this.scene.add(this.clouds.mesh)
@@ -258,7 +258,9 @@ export class Game {
     this.scene.add(this.particles.points)
 
     this.vapor = new VaporTrails()
-    this.scene.add(this.vapor.group)
+    // Deliberately keep condensation ribbons disabled: the old bright white slabs
+    // sat directly behind the aircraft and obscured the flight view.
+    this.vapor.group.visible = false
 
     this.jet.group.position.set(-40, 80, 0)
     this.scene.add(this.jet.group)
@@ -385,7 +387,7 @@ export class Game {
       ...this.exhaustBuf,
     ]
     const vaporIntensity = clamp((this.airspeed - 35) / 55, 0, 1) * (0.4 + Math.abs(inp.roll) * 0.8)
-    this.vapor.update(t, wingTips, forward, vaporIntensity + (inp.boost ? 0.5 : 0), this.camera)
+    // Vapor ribbons are disabled for a clean, unobstructed chase camera.
 
     // Weapons
     this.fireCooldown -= dt
