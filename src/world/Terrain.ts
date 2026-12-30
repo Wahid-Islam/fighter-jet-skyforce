@@ -68,8 +68,8 @@ export class Terrain {
 
   sampleHeight(x: number, z: number): number {
     let height = this.rawHeight(x, z)
-    const riverZ = -200 + Math.sin(x * 0.006) * 65 + Math.sin(x * 0.013) * 38
-    const channel = 1 - THREE.MathUtils.smoothstep(Math.abs(z - riverZ), 8, 28)
+    const riverZ = -600 + Math.sin(x * 0.002) * 195 + Math.sin(x * 0.0043333333) * 114
+    const channel = 1 - THREE.MathUtils.smoothstep(Math.abs(z - riverZ), 24, 84)
     height -= channel * 5
 
     for (const area of this.flatAreas) {
