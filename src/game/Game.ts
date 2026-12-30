@@ -587,8 +587,7 @@ export class Game {
     for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
       const bullet = this.enemyBullets[i]
       bullet.life -= dt
-      const seek = this.jet.group.position.clone().sub(bullet.mesh.position).normalize().multiplyScalar(138)
-      bullet.vel.lerp(seek, 1 - Math.exp(-dt * 1.4))
+      // Enemy rounds are unguided: keep the original firing direction.
       bullet.mesh.position.addScaledVector(bullet.vel, dt)
       bullet.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), bullet.vel.clone().normalize())
       if (bullet.mesh.position.distanceTo(this.jet.group.position) < 4.2) {
