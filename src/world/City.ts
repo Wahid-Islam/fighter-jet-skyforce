@@ -42,16 +42,19 @@ export class City {
       const segments = Math.max(36, points.length * 18)
       const positions: number[] = []
       const indices: number[] = []
+      // Stop each short street section just before its junction. A separate
+      // junction pad below joins the four approaches without stacked meshes.
+      const trim = Math.min(0.105, (width * 0.62) / Math.max(1, curve.getLength()))
       for (let i = 0; i <= segments; i++) {
-        const t = i / segments
+        const t = trim + (1 - trim * 2) * (i / segments)
         const p = curve.getPoint(t)
         const tangent = curve.getTangent(t).normalize()
         const side = new THREE.Vector3(-tangent.z, 0, tangent.x)
         positions.push(p.x + side.x * width * 0.5, 0.9, p.z + side.z * width * 0.5)
         positions.push(p.x - side.x * width * 0.5, 0.9, p.z - side.z * width * 0.5)
         if (i < segments) {
-          const a = i * 2
-          indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3)
+          const k = i * 2
+          indices.push(k, k + 2, k + 1, k + 1, k + 2, k + 3)
         }
       }
       const geometry = new THREE.BufferGeometry()
@@ -59,6 +62,13 @@ export class City {
       geometry.setIndex(indices)
       geometry.computeVertexNormals()
       const mesh = new THREE.Mesh(geometry, material)
+      mesh.receiveShadow = true
+      this.group.add(mesh)
+    }
+    const addJunction = (x: number, z: number, radius: number, material: THREE.Material) => {
+      const mesh = new THREE.Mesh(new THREE.CircleGeometry(radius, 24), material)
+      mesh.rotation.x = -Math.PI / 2
+      mesh.position.set(x, 0.9, z)
       mesh.receiveShadow = true
       this.group.add(mesh)
     }
@@ -103,6 +113,16 @@ export class City {
       const points = path.map(([x, z]) => new THREE.Vector3(x, 0, z))
       addRoad(points, 9, shoulderMat)
       addRoad(points, 5.8, roadMat)
+    }
+
+    // Dedicated, single-surface junctions connect the trimmed road ends.
+    // The shoulder is laid first, then one asphalt disc; approaches no longer
+    // overlap each other at identical heights.
+    for (const x of streetLines) {
+      for (const z of streetLines) {
+        addJunction(x, z, 7.2, shoulderMat)
+        addJunction(x, z, 4.9, roadMat)
+      }
     }
 
     // Use the actual curved street splines for both road clearance and
