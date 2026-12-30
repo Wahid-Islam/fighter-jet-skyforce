@@ -93,39 +93,36 @@ export class City {
       addRoad(points, 4.2, roadMat)
     }
 
-    // Keep building footprints clear of every street and create a connected
-    // driveway spur from each retained building lot to its nearest street.
-    const roadPaths: THREE.Vector3[][] = [
-      ...arterialPaths,
-      ...localPaths.map((path) => path.map(([x, z]) => new THREE.Vector3(x, 0, z))),
+    // Use the actual curved street splines for both road clearance and
+    // driveway endpoints (not straight chords between the spline control points).
+    const roadCurves: { curve: THREE.CatmullRomCurve3; width: number }[] = [
+      ...arterialPaths.map((points) => ({ curve: new THREE.CatmullRomCurve3(points, false, 'centripetal'), width: 8.5 })),
+      ...localPaths.map((path) => ({
+        curve: new THREE.CatmullRomCurve3(path.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal'),
+        width: 4.2,
+      })),
     ]
     const closestRoadPoint = (x: number, z: number) => {
       let bestDistanceSq = Infinity
-      let bestX = 0
-      let bestZ = 0
+      let bestPoint = new THREE.Vector3()
+      let bestTangent = new THREE.Vector3(1, 0, 0)
       let bestWidth = 4.2
-      for (let pathIndex = 0; pathIndex < roadPaths.length; pathIndex++) {
-        const path = roadPaths[pathIndex]
-        const width = pathIndex < arterialPaths.length ? 8.5 : 4.2
-        for (let i = 0; i < path.length - 1; i++) {
-          const a = path[i]
-          const b = path[i + 1]
-          const dx = b.x - a.x
-          const dz = b.z - a.z
-          const lengthSq = dx * dx + dz * dz
-          const t = THREE.MathUtils.clamp(((x - a.x) * dx + (z - a.z) * dz) / Math.max(lengthSq, 0.001), 0, 1)
-          const px = a.x + dx * t
-          const pz = a.z + dz * t
-          const distanceSq = (x - px) ** 2 + (z - pz) ** 2
+      for (const road of roadCurves) {
+        // Dense spline sampling makes the access point land on the visible road,
+        // rather than on an imaginary straight line between its control points.
+        for (let i = 0; i <= 120; i++) {
+          const t = i / 120
+          const point = road.curve.getPoint(t)
+          const distanceSq = (x - point.x) ** 2 + (z - point.z) ** 2
           if (distanceSq < bestDistanceSq) {
             bestDistanceSq = distanceSq
-            bestX = px
-            bestZ = pz
-            bestWidth = width
+            bestPoint.copy(point)
+            bestTangent.copy(road.curve.getTangent(t)).normalize()
+            bestWidth = road.width
           }
         }
       }
-      return { x: bestX, z: bestZ, distance: Math.sqrt(bestDistanceSq), roadWidth: bestWidth }
+      return { x: bestPoint.x, z: bestPoint.z, tangent: bestTangent, distance: Math.sqrt(bestDistanceSq), roadWidth: bestWidth }
     }
     const drivewayPositions: number[] = []
     const drivewayIndices: number[] = []
@@ -138,18 +135,32 @@ export class City {
       const ux = dx / distance
       const uz = dz / distance
       const halfExtent = Math.abs(ux) * width * 0.5 + Math.abs(uz) * depth * 0.5
-      const startX = x + ux * (halfExtent + 1.2)
-      const startZ = z + uz * (halfExtent + 1.2)
-      const sideX = -uz * 1.35
-      const sideZ = ux * 1.35
+      const start = new THREE.Vector3(x + ux * (halfExtent + 1.2), 0, z + uz * (halfExtent + 1.2))
+      const end = new THREE.Vector3(road.x, 0, road.z)
+      const approach = Math.min(7, distance * 0.24)
+      const roadControl = end.clone().addScaledVector(road.tangent, -approach)
+      const bendSide = ((Math.floor(Math.abs(x * 13 + z * 7)) % 2) ? 1 : -1)
+      const side = new THREE.Vector3(-uz, 0, ux).multiplyScalar(bendSide)
+      const bend = Math.min(11, distance * 0.16) * bendSide
+      const buildingControl = start.clone().add(new THREE.Vector3(ux, 0, uz).multiplyScalar(distance * 0.28)).addScaledVector(side, bend)
+      const curve = new THREE.CatmullRomCurve3([start, buildingControl, roadControl, end], false, 'centripetal')
+      const segments = Math.max(12, Math.min(36, Math.ceil(distance / 3)))
+      const halfRoad = 1.65
       const base = drivewayPositions.length / 3
-      drivewayPositions.push(
-        startX + sideX, 0.96, startZ + sideZ,
-        startX - sideX, 0.96, startZ - sideZ,
-        road.x - sideX, 0.96, road.z - sideZ,
-        road.x + sideX, 0.96, road.z + sideZ,
-      )
-      drivewayIndices.push(base, base + 2, base + 1, base, base + 3, base + 2)
+      for (let i = 0; i <= segments; i++) {
+        const t = i / segments
+        const point = curve.getPoint(t)
+        const tangent = curve.getTangent(t).normalize()
+        const lateral = new THREE.Vector3(-tangent.z, 0, tangent.x).multiplyScalar(halfRoad)
+        drivewayPositions.push(
+          point.x + lateral.x, 0.98, point.z + lateral.z,
+          point.x - lateral.x, 0.98, point.z - lateral.z,
+        )
+        if (i < segments) {
+          const a = base + i * 2
+          drivewayIndices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3)
+        }
+      }
     }
 
     const blockCount = (gridRadius * 2 + 1) * (gridRadius * 2 + 1)
