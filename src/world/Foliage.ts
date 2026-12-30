@@ -31,11 +31,11 @@ export class Foliage {
 
     // Groves now cover both lowlands and the high mountain belts, not just the west.
     const groves: [number, number, number][] = [
-      [-5200,-4700,1250],[-3900,-2500,1200],[-5000,400,1350],[-3900,3000,1250],
-      [-2500,5100,1250],[-1800,-5200,1100],[-900,-3000,1150],[-700,4200,1350],
-      [800,-5200,1250],[1500,3000,1200],[2600,-1600,1250],[3300,5000,1200],
-      [4700,-4200,1400],[5200,1300,1350],[5000,4700,1250],[0,1600,950],
-      [-3000,1000,1050],[2600,4000,1100],[4000,-500,1100],[-5200,5200,1100],
+      [-5200,-4700,1650],[-3900,-2500,1550],[-5000,400,1700],[-3900,3000,1600],
+      [-2500,5100,1600],[-1800,-5200,1500],[-900,-3000,1500],[-700,4200,1650],
+      [800,-5200,1550],[1500,3000,1550],[2600,-1600,1600],[3300,5000,1550],
+      [4700,-4200,1750],[5200,1300,1650],[5000,4700,1600],[0,1600,1250],
+      [-3000,1000,1450],[2600,4000,1500],[4000,-500,1450],[-5200,5200,1550],
     ]
     const dummy = new THREE.Object3D()
     const color = new THREE.Color()
@@ -53,9 +53,9 @@ export class Foliage {
       for (const [gx,gz,r] of groves) grove = Math.max(grove, 1 - Math.hypot(x-gx,z-gz)/r)
       const mountainBoost = THREE.MathUtils.smoothstep(h, 24, 92)
       // Alpine forest belts remain dense on ridges and upper slopes.
-      if (grove < 0.06 && density < 0.22 + mountainBoost * 0.04) continue
+      if (grove < 0.025 && density < 0.17 + mountainBoost * 0.025) continue
       // Higher elevations carry thinner, darker conifers; valleys hold fuller trees.
-      const scale = (1.35 + hash2(x,z) * 2.9) * (h > 72 ? 0.96 : 1.15)
+      const scale = (0.72 + Math.pow(hash2(x,z), 0.82) * 5.8) * (h > 72 ? 0.96 : 1.12)
       dummy.position.set(x,h,z)
       dummy.scale.set(scale * 0.72,scale,scale * 0.72)
       dummy.rotation.set(0,hash2(z,x)*Math.PI*2,0)
