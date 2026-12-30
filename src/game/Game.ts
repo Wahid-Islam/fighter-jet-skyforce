@@ -54,7 +54,7 @@ export class Game {
   private crashTimer = 0
   private exhaustBuf: THREE.Vector3[] = []
   private mobile = false
-  private camOffset = new THREE.Vector3(-8, 3.2, 0)
+  private camOffset = new THREE.Vector3(-24, 8, 0)
   private verticalVelocity = 0
   private heading = 0
 
@@ -439,7 +439,7 @@ export class Game {
     ).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.cameraYaw)
     const desiredCam = jet.localToWorld(orbitOffset)
     this.camera.position.lerp(desiredCam, 1 - Math.exp(-dt * 6))
-    const lookAt = jet.position.clone().add(forward.clone().multiplyScalar(12)).add(up.clone().multiplyScalar(1.2))
+    const lookAt = jet.position.clone().add(forward.clone().multiplyScalar(3)).add(up.clone().multiplyScalar(1.0))
     this.camera.lookAt(lookAt)
 
     // Sun follows for shadow
