@@ -49,7 +49,8 @@ export class Terrain {
       const ridgeNoise = ridgedFbm2(x * 0.009, z * 0.009, 3)
       const lowland = 1 - THREE.MathUtils.smoothstep(h, 8, 58)
       const rock = THREE.MathUtils.smoothstep(h, 22, 68)
-      const snow = THREE.MathUtils.smoothstep(h, 92, 145)
+      const snow = THREE.MathUtils.smoothstep(h, 128, 205)
+      const ice = THREE.MathUtils.smoothstep(h, 190, 270)
       const dryPatch = THREE.MathUtils.smoothstep(broad * 0.72 + detail * 0.28, 0.43, 0.68)
 
       const grassR = 0.17 + broad * 0.055 + detail * 0.025
@@ -71,6 +72,9 @@ export class Terrain {
       r = THREE.MathUtils.lerp(r, 0.72, snow)
       g = THREE.MathUtils.lerp(g, 0.73, snow)
       blue = THREE.MathUtils.lerp(blue, 0.69, snow)
+      r = THREE.MathUtils.lerp(r, 0.82, ice)
+      g = THREE.MathUtils.lerp(g, 0.9, ice)
+      blue = THREE.MathUtils.lerp(blue, 0.96, ice)
       const mottling = 0.91 + detail * 0.18
       colors[i * 3] = r * mottling
       colors[i * 3 + 1] = g * mottling
@@ -140,11 +144,20 @@ export class Terrain {
   private rawHeight(x: number, z: number): number {
     // Coastal falloff toward ocean basin on +X side
     const coast = THREE.MathUtils.smoothstep(x, 80, 220)
-    const ridge = ridgedFbm2(x * 0.0035 + 10, z * 0.0035) * 95
-    const hills = fbm2(x * 0.008, z * 0.008, 4) * 18
-    const detail = ridgedFbm2(x * 0.018, z * 0.018, 3) * 6
+    const ridge = ridgedFbm2(x * 0.0035 + 10, z * 0.0035) * 112
+    const hills = fbm2(x * 0.008, z * 0.008, 4) * 21
+    const detail = ridgedFbm2(x * 0.018, z * 0.018, 3) * 7
+    // A dominant alpine massif with a broad shoulder and steep, glaciated summit.
+    const mainPeak = 205 * Math.exp(-(
+      Math.pow((x - 1850) / 610, 2) + Math.pow((z + 1550) / 760, 2)
+    ) * 0.5)
+    // Secondary high ridges make several other mountain groups more imposing.
+    const secondaryPeaks =
+      76 * Math.exp(-(Math.pow((x + 2450) / 720, 2) + Math.pow((z - 1750) / 680, 2)) * 0.5) +
+      62 * Math.exp(-(Math.pow((x - 4100) / 650, 2) + Math.pow((z - 2500) / 720, 2)) * 0.5) +
+      54 * Math.exp(-(Math.pow((x + 900) / 760, 2) + Math.pow((z + 4400) / 620, 2)) * 0.5)
     const basin = -12 * coast
-    return ridge + hills + detail + basin - 8
+    return ridge + hills + detail + mainPeak + secondaryPeaks + basin - 8
   }
 
   getHeight(x: number, z: number): number {
