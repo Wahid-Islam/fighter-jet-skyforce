@@ -25,7 +25,7 @@ export class City {
 
   private build() {
     const gridRadius = this.gridRadius
-    const cityHash = (a: number, b: number) => cityHash(a + this.citySeed * 37.17, b - this.citySeed * 19.73)
+    const cityHash = (a: number, b: number): number => hash2(a + this.citySeed * 37.17, b - this.citySeed * 19.73)
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(1290, 1290),
       new THREE.MeshStandardMaterial({ color: 0x64705c, roughness: 0.96 }),
