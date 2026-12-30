@@ -25,7 +25,6 @@ export class Terrain {
     const pos = geo.attributes.position as THREE.BufferAttribute
     this.heights = new Float32Array((segments + 1) * (segments + 1))
     const colors = new Float32Array(pos.count * 3)
-    const grass = new THREE.Color(0x648a48)
 
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i)
@@ -36,26 +35,47 @@ export class Terrain {
       const iz = Math.round(((z + size / 2) / size) * segments)
       this.heights[iz * (segments + 1) + ix] = h
 
-      // Slope / altitude coloring for PBR-ish look via vertex colors
-      const n = ridgedFbm2(x * 0.004, z * 0.004)
-      const snow = THREE.MathUtils.smoothstep(h, 45, 85)
-      const rock = THREE.MathUtils.smoothstep(h, 8, 40)
-      const sand = 1 - THREE.MathUtils.smoothstep(h, 1, 8)
-      const r = lerp3(0.45, 0.35, 0.82, sand, rock, snow) + n * 0.05
-      const g = lerp3(0.42, 0.32, 0.84, sand, rock, snow) + n * 0.04
-      const b = lerp3(0.28, 0.3, 0.88, sand, rock, snow)
-      const lowland = 1 - THREE.MathUtils.smoothstep(h, 5, 45)
-      colors[i * 3] = THREE.MathUtils.lerp(r, grass.r, lowland * 0.85)
-      colors[i * 3 + 1] = THREE.MathUtils.lerp(g, grass.g, lowland * 0.85)
-      colors[i * 3 + 2] = THREE.MathUtils.lerp(b, grass.b, lowland * 0.85)
+      // Layered muted earth tones: broad biome variation plus fine soil mottling.
+      // Vertex colours keep the terrain detailed without costly texture maps.
+      const broad = fbm2(x * 0.006, z * 0.006, 4)
+      const detail = fbm2(x * 0.028 + 31, z * 0.028 - 17, 3)
+      const ridgeNoise = ridgedFbm2(x * 0.009, z * 0.009, 3)
+      const lowland = 1 - THREE.MathUtils.smoothstep(h, 8, 58)
+      const rock = THREE.MathUtils.smoothstep(h, 22, 68)
+      const snow = THREE.MathUtils.smoothstep(h, 92, 145)
+      const dryPatch = THREE.MathUtils.smoothstep(broad * 0.72 + detail * 0.28, 0.43, 0.68)
+
+      const grassR = 0.17 + broad * 0.055 + detail * 0.025
+      const grassG = 0.225 + broad * 0.075 + detail * 0.035
+      const grassB = 0.115 + broad * 0.035 + detail * 0.018
+      const dryR = 0.29 + detail * 0.055
+      const dryG = 0.255 + detail * 0.045
+      const dryB = 0.17 + detail * 0.025
+      const rockR = 0.34 + ridgeNoise * 0.075
+      const rockG = 0.325 + ridgeNoise * 0.07
+      const rockB = 0.285 + ridgeNoise * 0.06
+
+      let r = THREE.MathUtils.lerp(grassR, dryR, dryPatch * lowland)
+      let g = THREE.MathUtils.lerp(grassG, dryG, dryPatch * lowland)
+      let blue = THREE.MathUtils.lerp(grassB, dryB, dryPatch * lowland)
+      r = THREE.MathUtils.lerp(r, rockR, rock)
+      g = THREE.MathUtils.lerp(g, rockG, rock)
+      blue = THREE.MathUtils.lerp(blue, rockB, rock)
+      r = THREE.MathUtils.lerp(r, 0.72, snow)
+      g = THREE.MathUtils.lerp(g, 0.73, snow)
+      blue = THREE.MathUtils.lerp(blue, 0.69, snow)
+      const mottling = 0.91 + detail * 0.18
+      colors[i * 3] = r * mottling
+      colors[i * 3 + 1] = g * mottling
+      colors[i * 3 + 2] = blue * mottling
     }
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
     geo.computeVertexNormals()
 
     const mat = new THREE.MeshStandardMaterial({
       vertexColors: true,
-      metalness: 0.08,
-      roughness: 0.92,
+      metalness: 0.0,
+      roughness: 1.0,
       flatShading: false,
       envMapIntensity: 0.45,
     })
