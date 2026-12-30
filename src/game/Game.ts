@@ -280,19 +280,26 @@ export class Game {
   }
 
   private spawnEnemies() {
-    const forward = new THREE.Vector3(1, 0, 0).applyQuaternion(this.jet.group.quaternion)
-    const side = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize()
+    // Distribute the squad around the player in a full 360-degree search area.
+    // Each wave gets a new spread, so enemies are not lined up in front.
+    const player = this.jet.group.position
     const spots = [
-      { ahead: 155, side: -52, height: 18 },
-      { ahead: 185, side: 46, height: -14 },
-      { ahead: 215, side: -28, height: 30 },
-      { ahead: 245, side: 64, height: -26 },
+      { angle: 0.35, distance: 760, height: 145 },
+      { angle: 2.05, distance: 980, height: -95 },
+      { angle: 3.7, distance: 650, height: 210 },
+      { angle: 5.25, distance: 1080, height: -165 },
     ]
     for (const spot of spots) {
-      const position = this.jet.group.position.clone()
-        .addScaledVector(forward, spot.ahead)
-        .addScaledVector(side, spot.side)
-      position.y += spot.height
+      const angle = spot.angle + (Math.random() - 0.5) * 0.9
+      const distance = spot.distance + (Math.random() - 0.5) * 260
+      const position = player.clone().add(new THREE.Vector3(
+        Math.cos(angle) * distance,
+        spot.height + (Math.random() - 0.5) * 110,
+        Math.sin(angle) * distance,
+      ))
+      position.x = clamp(position.x, -this.terrain.size * 0.43, this.terrain.size * 0.43)
+      position.z = clamp(position.z, -this.terrain.size * 0.43, this.terrain.size * 0.43)
+      position.y = Math.max(this.terrain.getHeight(position.x, position.z) + 100, position.y)
       const e = new Enemy(position)
       this.enemies.push(e)
       this.scene.add(e.mesh)
@@ -412,7 +419,7 @@ export class Game {
     // Weapons
     this.fireCooldown -= dt
     this.missileCooldown -= dt
-    if (inp.missile && this.missileCooldown <= 0) {
+    if (inp.missile && this.missileCooldown <= 0 && this.missiles.length < 4) {
       this.missileCooldown = 1.35
       this.spawnMissile(forward)
     }
