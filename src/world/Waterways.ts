@@ -11,15 +11,34 @@ export class Waterways {
     const water = this.createWaterMaterial()
     this.group.add(this.makeRiver(terrain, water))
 
-    for (const [x, z, radius] of [
-      [-540, -870, 340],
-    ]) {
-      const lake = new THREE.Mesh(new THREE.CircleGeometry(radius, 64), water)
-      lake.rotation.x = -Math.PI / 2
-      lake.position.set(x, terrain.getHeight(x, z) + 1.8, z)
-      lake.receiveShadow = true
-      this.group.add(lake)
+    // Broad, irregular lake with several rounded bays and peninsulas.
+    // The outline is deliberately elongated rather than a circular pond.
+    const lakeShape = new THREE.Shape()
+    const lakePoints: THREE.Vector2[] = []
+    const lakeCx = -540
+    const lakeCz = -870
+    const radiusX = 760
+    const radiusZ = 325
+    for (let i = 0; i < 48; i++) {
+      const a = (i / 48) * Math.PI * 2
+      const irregular = 1
+        + 0.105 * Math.sin(3 * a + 0.55)
+        + 0.065 * Math.sin(5 * a - 0.8)
+        + 0.035 * Math.cos(8 * a + 0.3)
+      const x = Math.cos(a) * radiusX * irregular
+      const z = Math.sin(a) * radiusZ * (1 + 0.075 * Math.sin(4 * a + 0.4))
+      lakePoints.push(new THREE.Vector2(x, z))
     }
+    lakeShape.moveTo(lakePoints[0].x, lakePoints[0].y)
+    lakeShape.splineThru([...lakePoints.slice(1), lakePoints[0]])
+    lakeShape.closePath()
+    const lakeGeometry = new THREE.ShapeGeometry(lakeShape, 4)
+    const lake = new THREE.Mesh(lakeGeometry, water)
+    lake.rotation.x = -Math.PI / 2
+    lake.position.set(lakeCx, terrain.getHeight(lakeCx, lakeCz) + 1.8, lakeCz)
+    lake.receiveShadow = true
+    lake.renderOrder = 2
+    this.group.add(lake)
 
     // Keep water continuous: no isolated planar reflection patches that resemble extra ponds.
   }
