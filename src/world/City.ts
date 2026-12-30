@@ -17,7 +17,7 @@ export class City {
 
   private build() {
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(220, 220),
+      new THREE.PlaneGeometry(280, 280),
       new THREE.MeshStandardMaterial({ color: 0x64705c, roughness: 0.96 }),
     )
     ground.rotation.x = -Math.PI / 2
@@ -30,14 +30,14 @@ export class City {
       metalness: 0.04,
       roughness: 0.94,
     })
-    for (let i = -4; i <= 4; i++) {
-      const horizontal = new THREE.Mesh(new THREE.PlaneGeometry(220, 9), roadMat)
+    for (let i = -4; i <= 5; i++) {
+      const horizontal = new THREE.Mesh(new THREE.PlaneGeometry(280, 9), roadMat)
       horizontal.rotation.x = -Math.PI / 2
       horizontal.position.set(0, 0.02, i * 24)
       horizontal.receiveShadow = true
       this.group.add(horizontal)
 
-      const vertical = new THREE.Mesh(new THREE.PlaneGeometry(9, 220), roadMat)
+      const vertical = new THREE.Mesh(new THREE.PlaneGeometry(9, 280), roadMat)
       vertical.rotation.x = -Math.PI / 2
       vertical.position.set(i * 24, 0.02, 0)
       vertical.receiveShadow = true
@@ -48,12 +48,12 @@ export class City {
     const dashes = new THREE.InstancedMesh(
       dashGeometry,
       new THREE.MeshBasicMaterial({ color: 0xd8d2b8 }),
-      320,
+      500,
     )
     const dummy = new THREE.Object3D()
     let dashIndex = 0
-    for (let road = -4; road <= 4; road++) {
-      for (let step = -8; step <= 8; step++) {
+    for (let road = -4; road <= 5; road++) {
+      for (let step = -10; step <= 10; step++) {
         dummy.position.set(step * 12, 0.08, road * 24)
         dummy.rotation.set(0, 0, 0)
         dummy.updateMatrix()
@@ -69,7 +69,7 @@ export class City {
     dashes.instanceMatrix.needsUpdate = true
     this.group.add(dashes)
 
-    const blockCount = 180
+    const blockCount = 260
     const buildingGeometries = [
       new THREE.BoxGeometry(1, 1, 1),
       new THREE.CylinderGeometry(0.5, 0.5, 1, 10),
@@ -118,8 +118,8 @@ export class City {
     let windowIndex = 0
     let roofIndex = 0
 
-    for (let gx = -4; gx <= 4; gx++) {
-      for (let gz = -4; gz <= 4; gz++) {
+    for (let gx = -4; gx <= 5; gx++) {
+      for (let gz = -4; gz <= 5; gz++) {
         if (Math.abs(gx) < 1 && Math.abs(gz) < 1) continue
         const seed = hash2(gx + 20, gz + 40)
         if (seed < 0.08) continue
